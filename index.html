@@ -1,0 +1,2718 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GOSB - Tadım Jale Yücel MTAL | LCD Pano</title>
+
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (Excel .xls / .xlsx / .csv okuma ve şablon oluşturma) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Inter"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html {
+      font-size: clamp(16px, 1.08vw, 40px);
+    }
+    html, body {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Özel ince kaydırma çubuğu */
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.6); }
+
+    /* Alt Kayan Yazı (Marquee) */
+    .marquee-container {
+      overflow: hidden;
+      position: relative;
+      width: 100%;
+      mask-image: linear-gradient(to right, transparent, black 2%, black 98%, transparent);
+      -webkit-mask-image: linear-gradient(to right, transparent, black 2%, black 98%, transparent);
+    }
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      align-items: center;
+      will-change: transform;
+      animation: marqueeScroll var(--marquee-duration, 55s) linear infinite;
+    }
+    .marquee-container:hover .marquee-track {
+      animation-play-state: paused;
+    }
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Slayt ilerleme çubuğu */
+    @keyframes progressFill {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+    .slide-progress-anim {
+      animation: progressFill var(--slide-duration, 8s) linear forwards;
+    }
+
+    /* Yumuşak geçiş animasyonları */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeIn 0.35s ease-out forwards; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter { animation: toastIn 0.25s ease-out forwards; }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-[#eef2f6] dark:bg-[#0b1120] text-slate-800 dark:text-slate-100 h-screen w-screen overflow-hidden select-none transition-colors duration-300 flex flex-col">
+
+  <!-- =====================================================================
+       1. ÜST BAR (TOP BAR)
+  ===================================================================== -->
+  <header class="shrink-0 h-[4.25rem] px-4 lg:px-5 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3 shadow-sm z-20">
+    
+    <!-- Sol: Okul Logosu ve Adı -->
+    <div class="flex items-center gap-3 min-w-0 flex-1">
+      <div class="w-12 h-12 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700 p-1 shrink-0 flex items-center justify-center overflow-hidden">
+        <div id="header-logo-inner" class="w-full h-full flex items-center justify-center">
+          <svg class="w-7 h-7 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+          </svg>
+        </div>
+      </div>
+      <div class="min-w-0">
+        <h1 id="board-school-name" class="text-sm sm:text-base lg:text-[1.125rem] font-extrabold tracking-tight text-slate-900 dark:text-white truncate leading-tight">
+          GOSB - Tadım Jale Yücel Mesleki ve Teknik Anadolu Lisesi
+        </h1>
+        <div class="flex items-center gap-2 mt-0.5">
+          <span class="text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-sky-600 dark:text-sky-400">LCD PANO</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" title="Canlı Yayın Aktif"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orta: Canlı Saat, Tarih ve Hava Durumu -->
+    <div class="flex items-center gap-4 lg:gap-5 shrink-0">
+      <div class="text-center">
+        <div id="live-clock" class="text-2xl lg:text-[1.85rem] font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums leading-none">
+          00:00:00
+        </div>
+        <div id="live-date" class="text-[0.75rem] font-semibold text-slate-500 dark:text-slate-400 mt-1 tracking-wide">
+          Yükleniyor...
+        </div>
+      </div>
+
+      <div class="h-9 w-px bg-slate-200 dark:bg-slate-700/80 hidden sm:block"></div>
+
+      <div class="hidden sm:flex items-center gap-2.5 bg-slate-50 dark:bg-slate-800/70 px-3.5 py-1.5 rounded-2xl border border-slate-200/70 dark:border-slate-700/70">
+        <div id="weather-icon" class="text-2xl leading-none">⛅</div>
+        <div class="leading-tight">
+          <div class="flex items-baseline gap-1.5">
+            <span id="weather-temp" class="text-lg font-extrabold text-slate-900 dark:text-white tabular-nums">--°C</span>
+            <span id="weather-location" class="text-[0.6875rem] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Çayırova, Kocaeli</span>
+          </div>
+          <div id="weather-desc" class="text-[0.6875rem] font-medium text-slate-500 dark:text-slate-400">Güncelleniyor...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sağ: Kontroller -->
+    <div class="flex items-center justify-end gap-1.5 lg:gap-2 flex-1">
+      <button id="btn-mute-toggle" onclick="toggleVideoMute()" class="flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer" title="Slayt Video Sesi Aç / Kapat">
+        <span id="mute-icon">🔇</span>
+      </button>
+
+      <button onclick="toggleTheme()" class="flex items-center gap-1.5 px-2.5 lg:px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer" title="Karanlık / Aydınlık Tema">
+        <span id="theme-icon">🌙</span>
+        <span id="theme-label" class="hidden xl:inline tracking-wider">KARANLIK</span>
+      </button>
+
+      <button onclick="toggleFullscreen()" class="flex items-center gap-1.5 px-2.5 lg:px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer" title="Tam Ekran (F11)">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+      </button>
+
+      <button onclick="openAdminModal()" class="flex items-center gap-1.5 px-3 lg:px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm shadow-sky-600/20 transition cursor-pointer" title="Yönetim Paneli (Ctrl+Shift+A)">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="tracking-wider">YÖNETİM</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       2. ANA 3 SÜTUNLU PANO IZGARASI (100vw x 100vh)
+  ===================================================================== -->
+  <main class="flex-1 min-h-0 p-2.5 lg:p-3.5 grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:gap-3.5 overflow-y-auto lg:overflow-hidden">
+
+    <!-- ==================== SOL SÜTUN (3/12) ==================== -->
+    <section class="lg:col-span-3 flex flex-col gap-2.5 lg:gap-3 min-h-0">
+
+      <!-- Kart 1: ANLIK DERS DURUMU -->
+      <div class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-3 flex flex-col flex-[1.4] min-h-0">
+        <div class="flex items-center justify-between gap-2 mb-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-900/30 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">ANLIK DERS DURUMU</h2>
+              <p id="lesson-live-status" class="text-xs font-extrabold text-sky-600 dark:text-sky-400 truncate">Kontrol ediliyor...</p>
+            </div>
+          </div>
+          <span id="lesson-period-badge" class="text-[0.6875rem] font-bold px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">--</span>
+        </div>
+
+        <div id="class-lessons-scroll" class="flex-1 min-h-0 overflow-y-auto custom-scroll rounded-xl border border-slate-100 dark:border-slate-800/80">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800/95 text-[0.6875rem] font-bold uppercase tracking-wider text-slate-400 z-10">
+              <tr>
+                <th class="py-1.5 px-2.5">SINIF</th>
+                <th class="py-1.5 px-2.5 text-right">DERS</th>
+              </tr>
+            </thead>
+            <tbody id="class-lessons-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-[0.8125rem]">
+              <!-- JS ile doldurulur -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Kart 2: YKS & ÖNEMLİ GÜNLER DÖNÜŞÜMLÜ SAYACI -->
+      <div id="countdown-card" onclick="nextCountdownItem()" title="Sonraki sayaca geçmek için tıklayın" class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-3 flex items-center gap-3 shrink-0 cursor-pointer hover:border-sky-300 dark:hover:border-sky-700 transition-colors">
+        <div class="relative w-[4.25rem] h-[4.25rem] shrink-0 flex items-center justify-center">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="33" fill="none" stroke="currentColor" stroke-width="6" class="text-slate-100 dark:text-slate-800" />
+            <circle id="yks-progress-ring" cx="40" cy="40" r="33" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"
+              stroke-dasharray="207.345" stroke-dashoffset="40"
+              class="text-sky-500 dark:text-sky-400 transition-all duration-700" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span id="yks-days-num" class="text-lg font-extrabold text-slate-900 dark:text-white leading-none tabular-nums">--</span>
+            <span class="text-[0.625rem] font-bold uppercase tracking-wider text-slate-400 mt-0.5">GÜN</span>
+          </div>
+        </div>
+        <div id="countdown-text-wrap" class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-1.5">
+            <span id="countdown-badge-title" class="text-[0.6875rem] font-extrabold uppercase tracking-[0.14em] text-sky-600 dark:text-sky-400 truncate">YKS SAYACI</span>
+            <span id="countdown-index-badge" class="text-[0.625rem] font-bold text-slate-400 shrink-0 tabular-nums">1/1</span>
+          </div>
+          <div id="yks-status-text" class="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-0.5 truncate">YKS 2027’ye kalan süre</div>
+          <div id="yks-target-label" class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">Hedef: 19 Haz 2027 10:15</div>
+        </div>
+      </div>
+
+      <!-- Kart 3: NÖBETÇİ LİSTESİ -->
+      <div class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-3 flex flex-col flex-1 min-h-0">
+        <div class="flex items-center justify-between mb-2 shrink-0">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">NÖBETÇİ LİSTESİ</h2>
+              <p id="duty-day-label" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Bugünün Nöbetçileri</p>
+            </div>
+          </div>
+        </div>
+        <div id="duty-list-container" class="flex-1 min-h-0 overflow-y-auto custom-scroll space-y-1.5 pr-0.5">
+          <!-- JS ile doldurulur -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== ORTA SÜTUN (6/12) ==================== -->
+    <section class="lg:col-span-6 flex flex-col gap-2.5 lg:gap-3 min-h-[420px] lg:min-h-0">
+
+      <!-- Üst: ANA SLAYT & VİDEO OYNATICI (Renkli gradyan yok) -->
+      <div class="flex-[2.2] bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-2.5 flex flex-col min-h-0">
+        <div id="slideshow-stage" class="relative flex-1 w-full rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 flex items-center justify-center group transition-colors duration-300">
+          
+          <!-- Slayt İçerik Katmanı -->
+          <div id="slide-content-layer" class="absolute inset-0 w-full h-full"></div>
+
+          <!-- Alt Bilgi Bandı -->
+          <div id="slide-overlay-bar" class="absolute inset-x-0 bottom-0 pt-8 pb-3 px-5 flex items-end justify-between gap-4 pointer-events-none z-10 transition-colors duration-300">
+            <div class="min-w-0">
+              <div class="inline-flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.2em] mb-0.5">
+                <span id="slide-type-badge" class="text-sky-600 dark:text-sky-400">SLAYT</span>
+                <span id="slide-counter-badge" class="text-slate-400">1 / 3</span>
+              </div>
+              <h3 id="slide-overlay-title" class="text-base lg:text-xl font-extrabold truncate">Hoş Geldiniz</h3>
+              <p id="slide-overlay-subtitle" class="text-xs lg:text-sm truncate mt-0.5">GOSB - Tadım Jale Yücel Mesleki ve Teknik Anadolu Lisesi</p>
+            </div>
+            <div id="slide-dots" class="flex items-center gap-1.5 shrink-0 pointer-events-auto pb-1"></div>
+          </div>
+
+          <!-- Manuel İleri/Geri -->
+          <button onclick="prevSlide()" class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/55 hover:bg-slate-900/85 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition z-20 cursor-pointer" title="Önceki">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+          </button>
+          <button onclick="nextSlide()" class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/55 hover:bg-slate-900/85 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition z-20 cursor-pointer" title="Sonraki">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+          </button>
+
+          <!-- İlerleme Çubuğu -->
+          <div class="absolute bottom-0 inset-x-0 h-1 bg-slate-200/60 dark:bg-white/10 z-20">
+            <div id="slide-progress-bar" class="h-full bg-sky-500 transition-[width] duration-150"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alt: ATATÜRK KÖŞESİ & GÜNÜN SÖZÜ -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 lg:gap-3 shrink-0 h-[9rem] lg:h-[9.5rem]">
+        
+        <!-- ATATÜRK KÖŞESİ -->
+        <div class="relative bg-white dark:bg-[#111827] rounded-2xl border border-rose-200/80 dark:border-rose-900/50 shadow-sm p-3 flex items-center gap-3 overflow-hidden">
+          <div class="w-16 h-24 rounded-xl bg-rose-700/95 text-white shrink-0 flex flex-col items-center justify-center shadow-xs">
+            <span class="text-2xl">🇹🇷</span>
+            <span class="text-[0.5625rem] font-extrabold tracking-widest mt-1 text-rose-100">1881-193∞</span>
+          </div>
+          <div class="min-w-0 flex-1 flex flex-col justify-between h-full py-0.5 z-10">
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span>
+                <span class="text-[0.6875rem] font-extrabold uppercase tracking-[0.15em] text-rose-700 dark:text-rose-400">ATATÜRK KÖŞESİ</span>
+              </div>
+              <span id="ataturk-pool-badge" class="text-[0.625rem] font-bold text-rose-500/80 dark:text-rose-400/70">34 Söz</span>
+            </div>
+            <p id="ataturk-quote-text" class="text-[0.8125rem] font-bold text-slate-800 dark:text-slate-100 leading-snug line-clamp-3 italic">
+              "Hayatta en hakiki mürşit ilimdir, fendir."
+            </p>
+            <div class="text-[0.6875rem] font-extrabold text-rose-700/80 dark:text-rose-300/80 text-right">
+              — Mustafa Kemal Atatürk
+            </div>
+          </div>
+        </div>
+
+        <!-- GÜNÜN SÖZÜ -->
+        <div class="relative bg-white dark:bg-[#111827] rounded-2xl border border-sky-200/70 dark:border-sky-900/50 shadow-sm p-3.5 flex flex-col justify-between overflow-hidden">
+          <div class="absolute right-3 top-1 text-sky-500/10 dark:text-sky-400/10 text-6xl font-serif pointer-events-none select-none">”</div>
+          <div class="flex items-center gap-1.5 z-10">
+            <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+            <span class="text-[0.6875rem] font-extrabold uppercase tracking-[0.15em] text-sky-700 dark:text-sky-400">GÜNÜN SÖZÜ</span>
+          </div>
+          <p id="daily-quote-text" class="text-[0.8125rem] lg:text-sm font-bold text-slate-800 dark:text-slate-100 leading-snug line-clamp-3 z-10">
+            "Başarı, her gün tekrarlanan küçük çabaların toplamıdır."
+          </p>
+          <div id="daily-quote-author" class="text-xs font-bold text-sky-700 dark:text-sky-400 text-right z-10">
+            — Robert Collier
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== SAĞ SÜTUN (3/12) ==================== -->
+    <section class="lg:col-span-3 flex flex-col gap-2.5 lg:gap-3 min-h-0">
+
+      <!-- Kart 1: GÜNLÜK DERS SAATLERİ (10/11+ Dinamik, Otomatik Kayar) -->
+      <div class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-3 flex flex-col flex-[1.35] min-h-0">
+        <div class="flex items-center justify-between gap-2 mb-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">GÜNLÜK DERS SAATLERİ</h2>
+              <p id="schedule-subtitle" class="text-xs font-extrabold text-amber-600 dark:text-amber-400 truncate">11 Ders Çizelgesi</p>
+            </div>
+          </div>
+        </div>
+        <div id="bell-schedule-list" class="flex-1 min-h-0 overflow-y-auto custom-scroll space-y-1.5 pr-0.5">
+          <!-- JS ile doldurulur -->
+        </div>
+      </div>
+
+      <!-- Kart 2: GÜNÜN ANLAM VE ÖNEMİ -->
+      <div class="bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-3 flex flex-col flex-1 min-h-0">
+        <div class="flex items-center justify-between mb-1.5 shrink-0">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 text-sm">
+              📅
+            </div>
+            <div>
+              <h2 class="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">GÜNÜN ANLAM VE ÖNEMİ</h2>
+              <p id="today-meaning-badge" class="text-[0.6875rem] font-bold text-emerald-600 dark:text-emerald-400">Tarihte Bugün</p>
+            </div>
+          </div>
+          <span id="today-meaning-counter" class="text-[0.6875rem] font-bold text-slate-400">1/1</span>
+        </div>
+
+        <div id="meb-week-banner" class="shrink-0 mb-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-900/30 border border-emerald-200/80 dark:border-emerald-800/60">
+          <div class="text-xs font-extrabold text-emerald-800 dark:text-emerald-300 leading-tight line-clamp-2">
+            📌 Yükleniyor...
+          </div>
+        </div>
+
+        <div id="today-meaning-body" class="flex-1 min-h-0 flex flex-col justify-center overflow-hidden">
+          <div class="text-xs text-slate-400">Tarihte bugün yükleniyor...</div>
+        </div>
+      </div>
+
+      <!-- Kart 3: HAFTANIN EN TEMİZ SINIFI -->
+      <div class="bg-white dark:bg-[#111827] rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 shadow-sm p-3 flex flex-col flex-1 min-h-0 justify-between">
+        <div class="flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 text-base">
+              🏆
+            </div>
+            <h2 class="text-[0.6875rem] font-extrabold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400 truncate">HAFTANIN EN TEMİZ SINIFI</h2>
+          </div>
+          <span id="cleanest-class-week" class="text-[0.6875rem] font-bold px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 shrink-0">14. Hafta</span>
+        </div>
+
+        <div class="flex-1 flex flex-col items-center justify-center text-center py-1 min-h-0">
+          <div id="cleanest-class-name" class="text-3xl lg:text-4xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400 leading-none">
+            10-B
+          </div>
+          <p id="cleanest-class-note" class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1.5 leading-snug line-clamp-2 px-1">
+            Temizlik ve düzen konusunda örnek davranışları için tebrik ederiz!
+          </p>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       3. ALT KAYAN YAZI BARI (HABERLER + DUYURULAR)
+  ===================================================================== -->
+  <footer class="shrink-0 h-[3rem] bg-white dark:bg-[#111827] border-t border-slate-200/90 dark:border-slate-800 flex items-center px-3 gap-3 z-20 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]">
+    <div class="flex items-center gap-2 shrink-0">
+      <button onclick="openAdminModal()" class="text-[0.6875rem] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition cursor-pointer">
+        YÖNETİM
+      </button>
+      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-900/30 border border-amber-200/70 dark:border-amber-700/50 text-amber-700 dark:text-amber-400 text-xs font-extrabold tracking-widest uppercase">
+        <span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+        <span>AKIŞ</span>
+      </div>
+    </div>
+
+    <div class="marquee-container flex-1 h-full flex items-center">
+      <div id="marquee-track" class="marquee-track text-[0.9375rem] font-medium text-slate-700 dark:text-slate-200"></div>
+    </div>
+
+    <div class="hidden md:flex items-center gap-1.5 shrink-0 text-[0.6875rem] font-bold text-slate-400 px-2">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+      <span id="news-source-count">Canlı Akış</span>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       4. YÖNETİM PANELİ MODALI (6 SEKME)
+  ===================================================================== -->
+  <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-2 sm:p-4">
+    <div class="bg-white dark:bg-[#111827] w-full max-w-6xl h-[92vh] rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden">
+      
+      <!-- Modal Başlık -->
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-900/60 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center font-bold shadow-sm">⚙️</div>
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">Okul LCD Pano — Yönetim Paneli</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Değişiklikler anında kaydedilir ve açık olan diğer TV/Pano sekmelerine otomatik yansır.</p>
+          </div>
+        </div>
+        <button onclick="closeAdminModal()" class="w-8 h-8 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 transition cursor-pointer">✕</button>
+      </div>
+
+      <!-- 6 Sekme -->
+      <div class="px-4 pt-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center gap-1 overflow-x-auto custom-scroll shrink-0 bg-white dark:bg-[#111827]">
+        <button onclick="switchAdminTab('genel')" data-tab="genel" class="admin-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 transition cursor-pointer whitespace-nowrap">🏫 Genel & Hava Durumu</button>
+        <button onclick="switchAdminTab('slaytlar')" data-tab="slaytlar" class="admin-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 transition cursor-pointer whitespace-nowrap">🎬 Slayt & Video</button>
+        <button onclick="switchAdminTab('program')" data-tab="program" class="admin-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 transition cursor-pointer whitespace-nowrap">📅 Haftalık Ders (10/11+)</button>
+        <button onclick="switchAdminTab('nobet')" data-tab="nobet" class="admin-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 transition cursor-pointer whitespace-nowrap">🛡️ Haftalık Nöbet</button>
+        <button onclick="switchAdminTab('temiz')" data-tab="temiz" class="admin-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 transition cursor-pointer whitespace-nowrap">🏆 En Temiz Sınıf</button>
+        <button onclick="switchAdminTab('akis')" data-tab="akis" class="admin-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 transition cursor-pointer whitespace-nowrap">📰 Duyuru, Haber & Sözler</button>
+      </div>
+
+      <!-- Sekme İçerikleri -->
+      <div class="flex-1 overflow-y-auto custom-scroll p-5 space-y-5 select-text">
+
+        <!-- TAB 1: GENEL & HAVA DURUMU -->
+        <div id="tab-genel" class="admin-tab-panel space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Okul Adı</label>
+              <input id="inp-school-name" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">TV Ekran Ölçeği (Yazı & Kart Boyutu)</label>
+              <select id="inp-tv-scale" onchange="applyTvScale(this.value)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold outline-none">
+                <option value="auto">Otomatik (Büyük & Okunaklı)</option>
+                <option value="90">%90 (Kompakt)</option>
+                <option value="100">%100 (Standart)</option>
+                <option value="110">%110 (Büyük Ekran)</option>
+                <option value="120">%120 (Büyük TV)</option>
+                <option value="130">%130 (Çok Büyük TV)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Logo Yükleme -->
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div id="admin-logo-preview" class="w-14 h-14 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-1 flex items-center justify-center overflow-hidden text-xl">🏫</div>
+              <div>
+                <div class="text-xs font-bold">Okul Logosu (Otomatik Oranlanır)</div>
+                <div class="text-[11px] text-slate-500">Yüklenen logo kesilmeden ve bozulmadan üst bara yerleştirilir.</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer transition">
+                📷 Logo Yükle
+                <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+              </label>
+              <button type="button" onclick="clearLogo()" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 text-xs font-bold cursor-pointer">Kaldır</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Hava Durumu (81 İl & Tüm İlçeler) -->
+            <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400">🌦️ Canlı Hava Durumu (81 İl & Tüm İlçeler)</h3>
+                <button type="button" onclick="refreshAdminWeatherPreview()" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 text-[11px] font-bold cursor-pointer transition">🔄 Hava Durumunu Şimdi Güncelle</button>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">İl Seçin (81 İl)</label>
+                  <select id="inp-weather-province" onchange="onProvinceChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-sky-500"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">İlçe Seçin</label>
+                  <select id="inp-weather-district" onchange="refreshAdminWeatherPreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-sky-500"></select>
+                </div>
+              </div>
+              <div id="admin-weather-preview" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-600 dark:text-slate-300">⛅ Konum seçildiğinde anlık güncellenir (15 dk periyot)...</span>
+              </div>
+            </div>
+
+            <!-- YKS Sayacı & JSON Yedekleme -->
+            <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-3">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400">🎯 YKS Sayacı & 💾 JSON Yedek</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">YKS Tarih ve Saat</label>
+                  <input id="inp-yks-datetime" type="datetime-local" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Sayaç Alt Mesajı</label>
+                  <input id="inp-yks-label" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs outline-none" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button type="button" onclick="exportConfig()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold cursor-pointer">📥 JSON Yedek İndir</button>
+                <label class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                  📤 JSON Yedek Yükle
+                  <input type="file" accept=".json" class="hidden" onchange="importConfig(event)" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: SLAYT & VİDEO -->
+        <div id="tab-slaytlar" class="admin-tab-panel hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
+            <div class="flex flex-wrap items-center gap-4">
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-bold">Varsayılan Slayt Süresi (sn):</label>
+                <input id="inp-slide-duration" type="number" min="3" max="120" class="w-20 px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-center" />
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+                <input id="inp-video-muted" type="checkbox" class="w-4 h-4 accent-sky-600" />
+                <span>Videoları Sessiz Başlat (Önerilen)</span>
+              </label>
+            </div>
+            <button type="button" onclick="addNewSlide()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer">
+              + Yeni Slayt / Video Ekle
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500">Görsel ve videolar IndexedDB'de saklanır. Videolar kendi süresi bitene kadar oynar; metin slaytları aktif temaya uyumlu temiz arka planda gösterilir.</p>
+          <div id="admin-slides-list" class="space-y-3"></div>
+        </div>
+
+        <!-- TAB 3: HAFTALIK DERS (10/11+) -->
+        <div id="tab-program" class="admin-tab-panel hidden space-y-5">
+          <!-- Zil Saatleri -->
+          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">⏰ Günlük Zil Saatleri (Varsayılan 11 Ders)</h3>
+                <p class="text-[11px] text-slate-500">Eklenen her ders saati aşağıdaki haftalık program tablosuna ve Excel/CSV şablonlarına otomatik yansır.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="completeTo11Periods()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">⚡ 11 Ders Varsayılanına Tamamla</button>
+                <button type="button" onclick="addBellRow()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer">+ Yeni Ders Saati Ekle</button>
+              </div>
+            </div>
+            <div id="admin-bell-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Haftalık Ders Programı -->
+          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400">📅 Haftalık Sınıf Ders Programı</h3>
+                <p class="text-[11px] text-slate-500">Excel (.xlsx) veya CSV şablonunu indirip düzenleyin, ardından doğrudan dosyadan yükleyin.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="downloadScheduleExcelTemplate()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">📊 Excel (.xlsx) Şablon İndir</button>
+                <button type="button" onclick="downloadScheduleCsvTemplate()" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 text-xs font-bold cursor-pointer">📄 CSV Şablon İndir</button>
+                <label class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+                  📤 Excel / CSV Dosyasından Yükle
+                  <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleScheduleFileUpload(event)" />
+                </label>
+                <button type="button" onclick="addScheduleClassRow()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer">+ Sınıf Ekle</button>
+              </div>
+            </div>
+
+            <div id="schedule-upload-banner" class="hidden px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300 text-xs font-bold"></div>
+
+            <!-- Gün Sekmeleri -->
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+              <button type="button" onclick="selectScheduleDay(1)" data-sday="1" class="sday-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Pazartesi</button>
+              <button type="button" onclick="selectScheduleDay(2)" data-sday="2" class="sday-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Salı</button>
+              <button type="button" onclick="selectScheduleDay(3)" data-sday="3" class="sday-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Çarşamba</button>
+              <button type="button" onclick="selectScheduleDay(4)" data-sday="4" class="sday-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Perşembe</button>
+              <button type="button" onclick="selectScheduleDay(5)" data-sday="5" class="sday-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Cuma</button>
+            </div>
+
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-xs border-collapse min-w-[1050px]">
+                <thead id="admin-schedule-thead"></thead>
+                <tbody id="admin-schedule-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: HAFTALIK NÖBET -->
+        <div id="tab-nobet" class="admin-tab-panel hidden space-y-4">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">🛡️ Haftalık Nöbetçi Öğretmen / Personel Listesi</h3>
+            <p class="text-[11px] text-slate-500">Her satıra bir kişi olacak şekilde <code>Ad Soyad - Görev Yeri</code> formatında yazın. Pano gününe göre otomatik gösterir.</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="selectDutyDay(1)" data-dday="1" class="dday-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Pazartesi</button>
+            <button type="button" onclick="selectDutyDay(2)" data-dday="2" class="dday-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Salı</button>
+            <button type="button" onclick="selectDutyDay(3)" data-dday="3" class="dday-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Çarşamba</button>
+            <button type="button" onclick="selectDutyDay(4)" data-dday="4" class="dday-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Perşembe</button>
+            <button type="button" onclick="selectDutyDay(5)" data-dday="5" class="dday-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Cuma</button>
+          </div>
+          <textarea id="inp-duty-textarea" rows="10" oninput="onDutyTextareaInput(this.value)" placeholder="Ayşe Yılmaz - Müdür Yardımcısı&#10;Mehmet Kaya - 1. Kat&#10;Zeynep Ak - Bahçe" class="w-full p-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <!-- TAB 5: HAFTANIN EN TEMİZ SINIFI -->
+        <div id="tab-temiz" class="admin-tab-panel hidden space-y-4">
+          <div class="p-5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/60 space-y-4">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">🏆 Haftanın En Temiz Sınıfı</h3>
+              <p class="text-[11px] text-slate-600 dark:text-slate-400">Sağ alt köşede büyük ve belirgin şekilde yayınlanacak sınıf bilgilerini buradan güncelleyebilirsiniz.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Sınıf Adı</label>
+                <input id="inp-cleanest-class" type="text" placeholder="Örn: 10-B" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Hafta / Tarih Etiketi</label>
+                <input id="inp-cleanest-week" type="text" placeholder="Örn: 14. Hafta" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Tebrik Mesajı</label>
+              <input id="inp-cleanest-note" type="text" placeholder="Temizlik ve düzen konusunda örnek davranışları için tebrik ederiz!" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 6: DUYURU, HABER & SÖZLER -->
+        <div id="tab-akis" class="admin-tab-panel hidden space-y-5">
+          <!-- Duyurular -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">📢 Okul Duyuruları (Alt Şerit)</h3>
+              <button type="button" onclick="addAnnouncementRow()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer">+ Duyuru Ekle</button>
+            </div>
+            <div id="admin-announcements-list" class="space-y-2"></div>
+          </div>
+
+          <!-- Çoklu RSS Haber Kaynakları -->
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400">📰 Çoklu RSS Haber Kaynakları (Kısa Başlıklar)</h3>
+                <p class="text-[11px] text-slate-500">Seçili kaynaklardan yalnızca kısa haber başlıkları (maks. 105 karakter) çekilir.</p>
+              </div>
+              <button type="button" onclick="addNewsSourceRow()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer">+ Özel RSS Ekle</button>
+            </div>
+            <div id="admin-news-sources-list" class="space-y-2"></div>
+          </div>
+
+          <!-- Günün Sözü Listesi -->
+          <div class="p-4 rounded-xl border border-sky-200 dark:border-sky-900/50 space-y-2.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-700 dark:text-sky-400">💬 Günün Sözü Havuzu (Her 45 sn’de bir döner)</h3>
+            <p class="text-[11px] text-slate-500">Her satıra <code>Söz | Yazar</code> şeklinde yazabilirsiniz.</p>
+            <textarea id="inp-daily-quotes-textarea" rows="5" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono outline-none"></textarea>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Alt Aksiyon Barı -->
+      <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="text-[11px] text-slate-500 dark:text-slate-400">
+          Kısayol: Yönetim panelini açmak için <strong>Ctrl + Shift + A</strong> tuşlarını kullanabilirsiniz.
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer">Kapat</button>
+          <button type="button" onclick="saveAdminChanges(false)" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 text-white cursor-pointer">💾 Kaydet</button>
+          <button type="button" onclick="saveAdminChanges(true)" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-sky-600 hover:bg-sky-700 text-white shadow-md shadow-sky-600/25 cursor-pointer">🚀 Kaydet ve Tam Ekran Yayınla</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Bildirim Konteyneri -->
+  <div id="toast-container" class="fixed bottom-16 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =====================================================================
+       5. JAVASCRIPT — TEMİZ, TEKİL VE %100 DOĞRULANMIŞ UYGULAMA MANTIĞI
+  ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'gosb_mtal_lcd_pano_v3';
+    const THEME_KEY = 'gosb_mtal_lcd_theme_v3';
+    const WEATHER_CACHE_KEY = 'gosb_mtal_weather_cache_v3';
+
+    /* -------------------------------------------------------------------
+       1. INDEXEDDB YARDIMCISI (Görsel, Logo ve Video)
+    ------------------------------------------------------------------- */
+    const DB_NAME = 'GosbMtalPanoMediaDB';
+    const DB_STORE = 'media';
+    let dbPromise = null;
+    const objectUrlCache = new Map();
+
+    function openMediaDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(DB_STORE)) {
+            db.createObjectStore(DB_STORE);
+          }
+        };
+        req.onsuccess = e => resolve(e.target.result);
+        req.onerror = e => reject(e.target.error);
+      });
+      return dbPromise;
+    }
+
+    async function dbPutMedia(key, blob) {
+      const db = await openMediaDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put(blob, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = e => reject(e.target.error);
+      });
+    }
+
+    async function dbGetMedia(key) {
+      const db = await openMediaDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readonly');
+        const req = tx.objectStore(DB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = e => reject(e.target.error);
+      });
+    }
+
+    async function getMediaObjectUrl(key) {
+      if (!key) return '';
+      if (objectUrlCache.has(key)) return objectUrlCache.get(key);
+      try {
+        const item = await dbGetMedia(key);
+        if (!item) return '';
+        const url = (typeof item === 'string') ? item : URL.createObjectURL(item);
+        objectUrlCache.set(key, url);
+        return url;
+      } catch {
+        return '';
+      }
+    }
+
+    /* -------------------------------------------------------------------
+       2. TÜRKİYE 81 İL VE TÜM İLÇELERİ (GÖMÜLÜ)
+    ------------------------------------------------------------------- */
+    const TR_IL_ILCE = {
+      'Adana': ['Aladağ','Ceyhan','Çukurova','Feke','İmamoğlu','Karaisalı','Karataş','Kozan','Pozantı','Saimbeyli','Sarıçam','Seyhan','Tufanbeyli','Yumurtalık','Yüreğir'],
+      'Adıyaman': ['Besni','Çelikhan','Gerger','Gölbaşı','Kahta','Merkez','Samsat','Sincik','Tut'],
+      'Afyonkarahisar': ['Başmakçı','Bayat','Bolvadin','Çay','Çobanlar','Dazkırı','Dinar','Emirdağ','Evciler','Hocalar','İhsaniye','İscehisar','Kızılören','Merkez','Sandıklı','Sinanpaşa','Sultandağı','Şuhut'],
+      'Ağrı': ['Diyadin','Doğubayazıt','Eleşkirt','Hamur','Merkez','Patnos','Taşlıçay','Tutak'],
+      'Aksaray': ['Ağaçören','Eskil','Gülağaç','Güzelyurt','Merkez','Ortaköy','Sarıyahşi','Sultanhanı'],
+      'Amasya': ['Göynücek','Gümüşhacıköy','Hamamözü','Merkez','Merzifon','Suluova','Taşova'],
+      'Ankara': ['Akyurt','Altındağ','Ayaş','Bala','Beypazarı','Çamlıdere','Çankaya','Çubuk','Elmadağ','Etimesgut','Evren','Gölbaşı','Güdül','Haymana','Kahramankazan','Kalecik','Keçiören','Kızılcahamam','Mamak','Nallıhan','Polatlı','Pursaklar','Sincan','Şereflikoçhisar','Yenimahalle'],
+      'Antalya': ['Akseki','Aksu','Alanya','Demre','Döşemealtı','Elmalı','Finike','Gazipaşa','Gündoğmuş','İbradı','Kaş','Kemer','Kepez','Konyaaltı','Korkuteli','Kumluca','Manavgat','Muratpaşa','Serik'],
+      'Ardahan': ['Çıldır','Damal','Göle','Hanak','Merkez','Posof'],
+      'Artvin': ['Ardanuç','Arhavi','Borçka','Hopa','Kemalpaşa','Merkez','Murgul','Şavşat','Yusufeli'],
+      'Aydın': ['Bozdoğan','Buharkent','Çine','Didim','Efeler','Germencik','İncirliova','Karacasu','Karpuzlu','Koçarlı','Köşk','Kuşadası','Kuyucak','Nazilli','Söke','Sultanhisar','Yenipazar'],
+      'Balıkesir': ['Altıeylül','Ayvalık','Balya','Bandırma','Bigadiç','Burhaniye','Dursunbey','Edremit','Erdek','Gömeç','Gönen','Havran','İvrindi','Karesi','Kepsut','Manyas','Marmara','Savaştepe','Sındırgı','Susurluk'],
+      'Bartın': ['Amasra','Kurucaşile','Merkez','Ulus'],
+      'Batman': ['Beşiri','Gercüş','Hasankeyf','Kozluk','Merkez','Sason'],
+      'Bayburt': ['Aydıntepe','Demirözü','Merkez'],
+      'Bilecik': ['Bozüyük','Gölpazarı','İnhisar','Merkez','Osmaneli','Pazaryeri','Söğüt','Yenipazar'],
+      'Bingöl': ['Adaklı','Genç','Karlıova','Kiğı','Merkez','Solhan','Yayladere','Yedisu'],
+      'Bitlis': ['Adilcevaz','Ahlat','Güroymak','Hizan','Merkez','Mutki','Tatvan'],
+      'Bolu': ['Dörtdivan','Gerede','Göynük','Kıbrıscık','Mengen','Merkez','Mudurnu','Seben','Yeniçağa'],
+      'Burdur': ['Ağlasun','Altınyayla','Bucak','Çavdır','Çeltikçi','Gölhisar','Karamanlı','Kemer','Merkez','Tefenni','Yeşilova'],
+      'Bursa': ['Büyükorhan','Gemlik','Gürsu','Harmancık','İnegöl','İznik','Karacabey','Keles','Kestel','Mudanya','Mustafakemalpaşa','Nilüfer','Orhaneli','Orhangazi','Osmangazi','Yenişehir','Yıldırım'],
+      'Çanakkale': ['Ayvacık','Bayramiç','Biga','Bozcaada','Çan','Eceabat','Ezine','Gelibolu','Gökçeada','Lapseki','Merkez','Yenice'],
+      'Çankırı': ['Atkaracalar','Bayramören','Çerkeş','Eldivan','Ilgaz','Kızılırmak','Korgun','Kurşunlu','Merkez','Orta','Şabanözü','Yapraklı'],
+      'Çorum': ['Alaca','Bayat','Boğazkale','Dodurga','İskilip','Kargı','Laçin','Mecitözü','Merkez','Oğuzlar','Ortaköy','Osmancık','Sungurlu','Uğurludağ'],
+      'Denizli': ['Acıpayam','Babadağ','Baklan','Bekilli','Beyağaç','Bozkurt','Buldan','Çal','Çameli','Çardak','Çivril','Güney','Honaz','Kale','Merkezefendi','Pamukkale','Sarayköy','Serinhisar','Tavas'],
+      'Diyarbakır': ['Bağlar','Bismil','Çermik','Çınar','Çüngüş','Dicle','Eğil','Ergani','Hani','Hazro','Kayapınar','Kocaköy','Kulp','Lice','Silvan','Sur','Yenişehir'],
+      'Düzce': ['Akçakoca','Cumayeri','Çilimli','Gölyaka','Gümüşova','Kaynaşlı','Merkez','Yığılca'],
+      'Edirne': ['Enez','Havsa','İpsala','Keşan','Lalapaşa','Meriç','Merkez','Süloğlu','Uzunköprü'],
+      'Elazığ': ['Ağın','Alacakaya','Arıcak','Baskil','Karakoçan','Keban','Kovancılar','Maden','Merkez','Palu','Sivrice'],
+      'Erzincan': ['Çayırlı','İliç','Kemah','Kemaliye','Merkez','Otlukbeli','Refahiye','Tercan','Üzümlü'],
+      'Erzurum': ['Aşkale','Aziziye','Çat','Hınıs','Horasan','İspir','Karaçoban','Karayazı','Köprüköy','Narman','Oltu','Olur','Palandöken','Pasinler','Pazaryolu','Şenkaya','Tekman','Tortum','Uzundere','Yakutiye'],
+      'Eskişehir': ['Alpu','Beylikova','Çifteler','Günyüzü','Han','İnönü','Mahmudiye','Mihalgazi','Mihalıççık','Odunpazarı','Sarıcakaya','Seyitgazi','Sivrihisar','Tepebaşı'],
+      'Gaziantep': ['Araban','İslahiye','Karkamış','Nizip','Nurdağı','Oğuzeli','Şahinbey','Şehitkamil','Yavuzeli'],
+      'Giresun': ['Alucra','Bulancak','Çamoluk','Çanakçı','Dereli','Doğankent','Espiye','Eynesil','Görele','Güce','Keşap','Merkez','Piraziz','Şebinkarahisar','Tirebolu','Yağlıdere'],
+      'Gümüşhane': ['Kelkit','Köse','Kürtün','Merkez','Şiran','Torul'],
+      'Hakkari': ['Çukurca','Derecik','Merkez','Şemdinli','Yüksekova'],
+      'Hatay': ['Altınözü','Antakya','Arsuz','Belen','Defne','Dörtyol','Erzin','Hassa','İskenderun','Kırıkhan','Kumlu','Payas','Reyhanlı','Samandağ','Yayladağı'],
+      'Iğdır': ['Aralık','Karakoyunlu','Merkez','Tuzluca'],
+      'Isparta': ['Aksu','Atabey','Eğirdir','Gelendost','Gönen','Keçiborlu','Merkez','Senirkent','Sütçüler','Şarkikaraağaç','Uluborlu','Yalvaç','Yenişarbademli'],
+      'İstanbul': ['Adalar','Arnavutköy','Ataşehir','Avcılar','Bağcılar','Bahçelievler','Bakırköy','Başakşehir','Bayrampaşa','Beşiktaş','Beykoz','Beylikdüzü','Beyoğlu','Büyükçekmece','Çatalca','Çekmeköy','Esenler','Esenyurt','Eyüpsultan','Fatih','Gaziosmanpaşa','Güngören','Kadıköy','Kağıthane','Kartal','Küçükçekmece','Maltepe','Pendik','Sancaktepe','Sarıyer','Silivri','Sultanbeyli','Sultangazi','Şile','Şişli','Tuzla','Ümraniye','Üsküdar','Zeytinburnu'],
+      'İzmir': ['Aliağa','Balçova','Bayındır','Bayraklı','Bergama','Beydağ','Bornova','Buca','Çeşme','Çiğli','Dikili','Foça','Gaziemir','Güzelbahçe','Karabağlar','Karaburun','Karşıyaka','Kemalpaşa','Kınık','Kiraz','Konak','Menderes','Menemen','Narlıdere','Ödemiş','Seferihisar','Selçuk','Tire','Torbalı','Urla'],
+      'Kahramanmaraş': ['Afşin','Andırın','Çağlayancerit','Dulkadiroğlu','Ekinözü','Elbistan','Göksun','Nurhak','Onikişubat','Pazarcık','Türkoğlu'],
+      'Karabük': ['Eflani','Eskipazar','Merkez','Ovacık','Safranbolu','Yenice'],
+      'Karaman': ['Ayrancı','Başyayla','Ermenek','Kazımkarabekir','Merkez','Sarıveliler'],
+      'Kars': ['Akyaka','Arpaçay','Digor','Kağızman','Merkez','Sarıkamış','Selim','Susuz'],
+      'Kastamonu': ['Abana','Ağlı','Araç','Azdavay','Bozkurt','Cide','Çatalzeytin','Daday','Devrekani','Doğanyurt','Hanönü','İhsangazi','İnebolu','Küre','Merkez','Pınarbaşı','Seydiler','Şenpazar','Taşköprü','Tosya'],
+      'Kayseri': ['Akkışla','Bünyan','Develi','Felahiye','Hacılar','İncesu','Kocasinan','Melikgazi','Özvatan','Pınarbaşı','Sarıoğlan','Sarız','Talas','Tomarza','Yahyalı','Yeşilhisar'],
+      'Kırıkkale': ['Bahşılı','Balışeyh','Çelebi','Delice','Karakeçili','Keskin','Merkez','Sulakyurt','Yahşihan'],
+      'Kırklareli': ['Babaeski','Demirköy','Kofçaz','Lüleburgaz','Merkez','Pehlivanköy','Pınarhisar','Vize'],
+      'Kırşehir': ['Akçakent','Akpınar','Boztepe','Çiçekdağı','Kaman','Merkez','Mucur'],
+      'Kilis': ['Elbeyli','Merkez','Musabeyli','Polateli'],
+      'Kocaeli': ['Başiskele','Çayırova','Darıca','Derince','Dilovası','Gebze','Gölcük','İzmit','Kandıra','Karamürsel','Kartepe','Körfez'],
+      'Konya': ['Ahırlı','Akören','Akşehir','Altınekin','Beyşehir','Bozkır','Cihanbeyli','Çeltik','Çumra','Derbent','Derebucak','Doğanhisar','Emirgazi','Ereğli','Güneysınır','Hadim','Halkapınar','Hüyük','Ilgın','Kadınhanı','Karapınar','Karatay','Kulu','Meram','Sarayönü','Selçuklu','Seydişehir','Taşkent','Tuzlukçu','Yalıhüyük','Yunak'],
+      'Kütahya': ['Altıntaş','Aslanapa','Çavdarhisar','Domaniç','Dumlupınar','Emet','Gediz','Hisarcık','Merkez','Pazarlar','Simav','Şaphane','Tavşanlı'],
+      'Malatya': ['Akçadağ','Arapgir','Arguvan','Battalgazi','Darende','Doğanşehir','Doğanyol','Hekimhan','Kale','Kuluncak','Pütürge','Yazıhan','Yeşilyurt'],
+      'Manisa': ['Ahmetli','Akhisar','Alaşehir','Demirci','Gölmarmara','Gördes','Kırkağaç','Köprübaşı','Kula','Salihli','Sarıgöl','Saruhanlı','Selendi','Soma','Şehzadeler','Turgutlu','Yunusemre'],
+      'Mardin': ['Artuklu','Dargeçit','Derik','Kızıltepe','Mazıdağı','Midyat','Nusaybin','Ömerli','Savur','Yeşilli'],
+      'Mersin': ['Akdeniz','Anamur','Aydıncık','Bozyazı','Çamlıyayla','Erdemli','Gülnar','Mezitli','Mut','Silifke','Tarsus','Toroslar','Yenişehir'],
+      'Muğla': ['Bodrum','Dalaman','Datça','Fethiye','Kavaklıdere','Köyceğiz','Marmaris','Menteşe','Milas','Ortaca','Seydikemer','Ula','Yatağan'],
+      'Muş': ['Bulanık','Hasköy','Korkut','Malazgirt','Merkez','Varto'],
+      'Nevşehir': ['Acıgöl','Avanos','Derinkuyu','Gülşehir','Hacıbektaş','Kozaklı','Merkez','Ürgüp'],
+      'Niğde': ['Altunhisar','Bor','Çamardı','Çiftlik','Merkez','Ulukışla'],
+      'Ordu': ['Akkuş','Altınordu','Aybastı','Çamaş','Çatalpınar','Çaybaşı','Fatsa','Gölköy','Gülyalı','Gürgentepe','İkizce','Kabadüz','Kabataş','Korgan','Kumru','Mesudiye','Perşembe','Ulubey','Ünye'],
+      'Osmaniye': ['Bahçe','Düziçi','Hasanbeyli','Kadirli','Merkez','Sumbas','Toprakkale'],
+      'Rize': ['Ardeşen','Çamlıhemşin','Çayeli','Derepazarı','Fındıklı','Güneysu','Hemşin','İkizdere','İyidere','Kalkandere','Merkez','Pazar'],
+      'Sakarya': ['Adapazarı','Akyazı','Arifiye','Erenler','Ferizli','Geyve','Hendek','Karapürçek','Karasu','Kaynarca','Kocaali','Pamukova','Sapanca','Serdivan','Söğütlü','Taraklı'],
+      'Samsun': ['19 Mayıs','Alaçam','Asarcık','Atakum','Ayvacık','Bafra','Canik','Çarşamba','Havza','İlkadım','Kavak','Ladik','Salıpazarı','Tekkeköy','Terme','Vezirköprü','Yakakent'],
+      'Siirt': ['Baykan','Eruh','Kurtalan','Merkez','Pervari','Şirvan','Tillo'],
+      'Sinop': ['Ayancık','Boyabat','Dikmen','Durağan','Erfelek','Gerze','Merkez','Saraydüzü','Türkeli'],
+      'Sivas': ['Akıncılar','Altınyayla','Divriği','Doğanşar','Gemerek','Gölova','Gürün','Hafik','İmranlı','Kangal','Koyulhisar','Merkez','Suşehri','Şarkışla','Ulaş','Yıldızeli','Zara'],
+      'Şanlıurfa': ['Akçakale','Birecik','Bozova','Ceylanpınar','Eyyübiye','Halfeti','Haliliye','Harran','Hilvan','Karaköprü','Siverek','Suruç','Viranşehir'],
+      'Şırnak': ['Beytüşşebap','Cizre','Güçlükonak','İdil','Merkez','Silopi','Uludere'],
+      'Tekirdağ': ['Çerkezköy','Çorlu','Ergene','Hayrabolu','Kapaklı','Malkara','Marmaraereğlisi','Muratlı','Saray','Süleymanpaşa','Şarköy'],
+      'Tokat': ['Almus','Artova','Başçiftlik','Erbaa','Merkez','Niksar','Pazar','Reşadiye','Sulusaray','Turhal','Yeşilyurt','Zile'],
+      'Trabzon': ['Akçaabat','Araklı','Arsin','Beşikdüzü','Çarşıbaşı','Çaykara','Dernekpazarı','Düzköy','Hayrat','Köprübaşı','Maçka','Of','Ortahisar','Sürmene','Şalpazarı','Tonya','Vakfıkebir','Yomra'],
+      'Tunceli': ['Çemişgezek','Hozat','Mazgirt','Merkez','Nazımiye','Ovacık','Pertek','Pülümür'],
+      'Uşak': ['Banaz','Eşme','Karahallı','Merkez','Sivaslı','Ulubey'],
+      'Van': ['Bahçesaray','Başkale','Çaldıran','Çatak','Edremit','Erciş','Gevaş','Gürpınar','İpekyolu','Muradiye','Özalp','Saray','Tuşba'],
+      'Yalova': ['Altınova','Armutlu','Çınarcık','Çiftlikköy','Merkez','Termal'],
+      'Yozgat': ['Akdağmadeni','Aydıncık','Boğazlıyan','Çandır','Çayıralan','Çekerek','Kadışehri','Merkez','Saraykent','Sarıkaya','Sorgun','Şefaatli','Yenifakılı','Yerköy'],
+      'Zonguldak': ['Alaplı','Çaycuma','Devrek','Gökçebey','Karadeniz Ereğli','Kilimli','Kozlu','Merkez']
+    };
+
+    const TURKEY_PROVINCES = Object.keys(TR_IL_ILCE).sort((a, b) => a.localeCompare(b, 'tr'));
+
+    const TR_MONTHS_SHORT = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+    const TR_DAYS_FULL = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+
+    /* -------------------------------------------------------------------
+       3. 12 AYLIK MEB BELİRLİ GÜN VE HAFTALAR TAKVİMİ
+    ------------------------------------------------------------------- */
+    const MEB_WEEKS_AND_DAYS = [
+      { m1: 1, d1: 1, m2: 1, d2: 1, title: 'Yılbaşı', range: '1 Ocak' },
+      { m1: 1, d1: 8, m2: 1, d2: 14, title: 'Enerji Tasarrufu Haftası', range: 'Ocak 2. Haftası' },
+      { m1: 2, d1: 28, m2: 2, d2: 28, title: 'Sivil Savunma Günü', range: '28 Şubat' },
+      { m1: 3, d1: 1, m2: 3, d2: 7, title: 'Yeşilay Haftası', range: '1–7 Mart' },
+      { m1: 3, d1: 8, m2: 3, d2: 14, title: 'Bilim ve Teknoloji Haftası', range: '8–14 Mart' },
+      { m1: 3, d1: 12, m2: 3, d2: 12, title: 'İstiklâl Marşı’nın Kabulü ve Mehmet Akif Ersoy’u Anma Günü', range: '12 Mart' },
+      { m1: 3, d1: 18, m2: 3, d2: 18, title: 'Çanakkale Zaferi ve Şehitleri Anma Günü', range: '18 Mart' },
+      { m1: 3, d1: 21, m2: 3, d2: 26, title: 'Orman Haftası', range: '21–26 Mart' },
+      { m1: 3, d1: 25, m2: 3, d2: 31, title: 'Kütüphaneler Haftası', range: 'Mart Son Haftası' },
+      { m1: 4, d1: 23, m2: 4, d2: 23, title: '23 Nisan Ulusal Egemenlik ve Çocuk Bayramı', range: '23 Nisan' },
+      { m1: 5, d1: 1, m2: 5, d2: 7, title: 'Trafik ve İlk Yardım Haftası', range: 'Mayıs 1. Haftası' },
+      { m1: 5, d1: 10, m2: 5, d2: 16, title: 'Engelliler Haftası', range: '10–16 Mayıs' },
+      { m1: 5, d1: 19, m2: 5, d2: 19, title: '19 Mayıs Atatürk’ü Anma, Gençlik ve Spor Bayramı', range: '19 Mayıs' },
+      { m1: 6, d1: 5, m2: 6, d2: 5, title: 'Dünya Çevre Günü', range: '5 Haziran' },
+      { m1: 7, d1: 15, m2: 7, d2: 15, title: '15 Temmuz Demokrasi ve Millî Birlik Günü', range: '15 Temmuz' },
+      { m1: 8, d1: 30, m2: 8, d2: 30, title: '30 Ağustos Zafer Bayramı', range: '30 Ağustos' },
+      { m1: 9, d1: 1, m2: 9, d2: 7, title: 'İlköğretim Haftası', range: '1–7 Eylül' },
+      { m1: 10, d1: 29, m2: 10, d2: 29, title: '29 Ekim Cumhuriyet Bayramı', range: '29 Ekim' },
+      { m1: 11, d1: 2, m2: 11, d2: 8, title: 'Lösemili Çocuklar Haftası', range: '2–8 Kasım' },
+      { m1: 11, d1: 10, m2: 11, d2: 16, title: 'Atatürk Haftası', range: '10–16 Kasım' },
+      { m1: 11, d1: 24, m2: 11, d2: 24, title: 'Öğretmenler Günü', range: '24 Kasım' },
+      { m1: 12, d1: 3, m2: 12, d2: 3, title: 'Dünya Engelliler Günü', range: '3 Aralık' },
+      { m1: 12, d1: 8, m2: 12, d2: 14, title: 'İnsan Hakları ve Demokrasi Haftası', range: '8–14 Aralık' },
+      { m1: 12, d1: 12, m2: 12, d2: 18, title: 'Tutum, Yatırım ve Türk Malları (Yerli Malı) Haftası', range: '12–18 Aralık' }
+    ];
+
+    /* -------------------------------------------------------------------
+       4. ATATÜRK SÖZLERİ HAVUZU (34+ ÖZGÜN SÖZ + WIKIQUOTE ZENGİNLEŞTİRME)
+    ------------------------------------------------------------------- */
+    let ATATURK_QUOTES = [
+      'Hayatta en hakiki mürşit ilimdir, fendir.',
+      'Eğitimdir ki bir milleti ya özgür, bağımsız, şanlı, yüksek bir topluluk halinde yaşatır; ya da esaret ve sefalete terk eder.',
+      'Bütün ümidim gençliktedir.',
+      'Çalışmadan, yorulmadan ve üretmeden, rahat yaşamak isteyen toplumlar; evvela haysiyetlerini, sonra hürriyetlerini kaybederler.',
+      'Bilim ve fen nerede ise oradan alacağız ve her ulus kişisinin kafasına koyacağız.',
+      'Gençler! Cesaretimizi takviye ve idame eden sizlersiniz.',
+      'Öğretmenler! Yeni nesil sizin eseriniz olacaktır.',
+      'Cumhuriyet, fikren, ilmen, fennen, bedenen kuvvetli ve yüksek seciyeli muhafızlar ister.',
+      'Vatanını en çok seven, görevini en iyi yapandır.',
+      'Dinlenmemek üzere yürümeye karar verenler, asla ve asla yorulmazlar.',
+      'Umutsuz durumlar yoktur, umutsuz insanlar vardır. Ben hiçbir zaman umudumu yitirmedim.',
+      'Ey yükselen yeni nesil! İstikbal sizsiniz. Cumhuriyeti biz kurduk, onu yükseltecek ve yaşatacak sizsiniz.',
+      'İstikbal göklerdedir.',
+      'Sanatsız kalan bir milletin hayat damarlarından biri kopmuş demektir.',
+      'Sağlam kafa sağlam vücutta bulunur.',
+      'Milletleri kurtaranlar yalnız ve ancak öğretmenlerdir.',
+      'Tek bir şeye ihtiyacımız vardır: Çalışkan olmak.',
+      'Özgürlük ve bağımsızlık benim karakterimdir.',
+      'Yurtta sulh, cihanda sulh.',
+      'Egemenlik kayıtsız şartsız milletindir.',
+      'Okul genç beyinlere insanlığa saygıyı, millet ve ülkeye sevgiyi, bağımsızlık onurunu öğretir.',
+      'Bilim, gerçeği bilmektir.',
+      'Medeniyet yolunda başarı, yenileşmeye bağlıdır.',
+      'Bir ulus, sımsıkı birbirine bağlı olmayı bildikçe yeryüzünde onu dağıtabilecek bir güç düşünülemez.',
+      'Kendiniz için değil, bağlı bulunduğunuz ulus için elbirliği ile çalışınız.',
+      'Zafer, "Zafer benimdir" diyebilenindir. Başarı ise "Başaracağım" diye başlayarak sonunda "Başardım" diyebilenindir.',
+      'Memleketi mutlaka çağdaş, uygar ve yepyeni bir hale getireceğiz.',
+      'Fikri hür, irfanı hür, vicdanı hür nesiller yetiştirmek en büyük görevimizdir.',
+      'Milli ekonominin temeli tarım ve sanayidir.',
+      'Hiçbir şeye ihtiyacımız yok, yalnız bir şeye ihtiyacımız vardır; çalışkan olmak!',
+      'Beni görmek demek mutlaka yüzümü görmek demek değildir. Benim fikirlerimi, benim duygularımı anlıyorsanız ve hissediyorsanız bu kafidir.',
+      'Türk çocuğu ecdadını tanıdıkça daha büyük işler yapmak için kendinde kuvvet bulacaktır.',
+      'Büyük başarılar, değerli anaların yetiştirdikleri seçkin çocukların yardımıyla meydana gelir.',
+      'Spor, yalnız beden kabiliyetinin bir üstünlüğü sayılmaz. İdrak ve ahlak da bu işe yardım eder.'
+    ];
+
+    const FALLBACK_NEWS = [
+      { source: 'EĞİTİM', color: '#0284c7', title: 'Mesleki Eğitimde Yeni Dönem: Teknoloji ve Otomasyon Atölyeleri Güçleniyor' },
+      { source: 'BİLİM', color: '#7c3aed', title: 'Lise Öğrencilerine Yönelik Ulusal Teknoloji Yarışmaları Başvuruları Devam Ediyor' },
+      { source: 'GÜNDEM', color: '#dc2626', title: 'Okullarda Enerji Verimliliği ve Sıfır Atık Projeleri Yaygınlaşıyor' }
+    ];
+
+    /* -------------------------------------------------------------------
+       5. VARSAYILAN YAPILANDIRMA (11 DERS + HAFTANIN EN TEMİZ SINIFI)
+    ------------------------------------------------------------------- */
+    const DEFAULT_BELL_SCHEDULE = [
+      { label: '1. Ders', start: '08:30', end: '09:10' },
+      { label: '2. Ders', start: '09:20', end: '10:00' },
+      { label: '3. Ders', start: '10:10', end: '10:50' },
+      { label: '4. Ders', start: '11:00', end: '11:40' },
+      { label: '5. Ders', start: '11:50', end: '12:30' },
+      { label: 'Öğle Arası', start: '12:30', end: '13:15', isBreak: true },
+      { label: '6. Ders', start: '13:15', end: '13:55' },
+      { label: '7. Ders', start: '14:05', end: '14:45' },
+      { label: '8. Ders', start: '14:55', end: '15:35' },
+      { label: '9. Ders', start: '15:45', end: '16:25' },
+      { label: '10. Ders', start: '16:35', end: '17:15' },
+      { label: '11. Ders', start: '17:25', end: '18:05' }
+    ];
+
+    const DEFAULT_CONFIG = {
+      schoolName: 'GOSB - Tadım Jale Yücel Mesleki ve Teknik Anadolu Lisesi',
+      logoMediaKey: '',
+      weatherProvince: 'Kocaeli',
+      weatherDistrict: 'Çayırova',
+      tvScale: 'auto',
+      yksTarget: '2027-06-19T10:15',
+      yksLabel: 'YKS 2027’ye kalan süre',
+      slideDuration: 8,
+      videoMuted: true,
+      cleanestClass: {
+        className: '10-B',
+        week: '14. Hafta',
+        note: 'Temizlik ve düzen konusunda örnek davranışları için tebrik ederiz!'
+      },
+      slides: [
+        {
+          id: 's1',
+          type: 'text',
+          title: 'GOSB - Tadım Jale Yücel MTAL',
+          subtitle: 'Geleceğin Teknolojisini Üreten Mesleki ve Teknik Eğitim',
+          badge: 'HOŞ GELDİNİZ',
+          duration: 8,
+          mediaKey: '',
+          url: ''
+        },
+        {
+          id: 's2',
+          type: 'text',
+          title: 'YKS 2027 Hazırlık & Etüt Programı',
+          subtitle: 'Hafta içi etüt ve deneme takvimi için rehberlik servisine başvurabilirsiniz.',
+          badge: 'DUYURU',
+          duration: 8,
+          mediaKey: '',
+          url: ''
+        },
+        {
+          id: 's3',
+          type: 'text',
+          title: 'İş Sağlığı ve Güvenliği Önceliğimizdir',
+          subtitle: 'Atölye ve laboratuvar çalışmalarında koruyucu ekipman kullanımı zorunludur.',
+          badge: 'ATÖLYE',
+          duration: 8,
+          mediaKey: '',
+          url: ''
+        }
+      ],
+      bellSchedule: structuredClone(DEFAULT_BELL_SCHEDULE),
+      weeklySchedule: {
+        1: [
+          { className: '9-A', lessons: ['Matematik','Matematik','Türk Dili','Türk Dili','Fizik','Fizik','İngilizce','Tarih','Atölye','Atölye',''] },
+          { className: '10-B', lessons: ['Nesne Tab. Prg.','Nesne Tab. Prg.','Matematik','Matematik','Web Tasarım','Web Tasarım','İngilizce','Beden','Atölye','Atölye',''] },
+          { className: '11-Bilişim', lessons: ['Mobil Uygulama','Mobil Uygulama','Veritabanı','Veritabanı','Türk Dili','Matematik','Felsefe','Rehberlik','Proje','Proje','Etüt'] },
+          { className: '12-A', lessons: ['YKS Matematik','YKS Matematik','End. Otomasyon','End. Otomasyon','Türk Dili','İnkılap','YKS Etüt','YKS Etüt','Atölye','Atölye','YKS Kamp'] }
+        ],
+        2: [
+          { className: '9-A', lessons: ['Biyoloji','Kimya','Matematik','Matematik','Coğrafya','İngilizce','Meslek Esas.','Meslek Esas.','Atölye','Atölye',''] },
+          { className: '10-B', lessons: ['Türk Dili','Türk Dili','Algoritma','Algoritma','Fizik','Kimya','Tarih','Din Kültürü','Atölye','Atölye',''] },
+          { className: '11-Bilişim', lessons: ['Ağ Sistemleri','Ağ Sistemleri','Web Program.','Web Program.','İngilizce','Matematik','Tarih','Beden','Atölye','Atölye','Etüt'] },
+          { className: '12-A', lessons: ['İşletmede Beceri','İşletmede Beceri','YKS Türkçe','YKS Türkçe','YKS Fizik','YKS Kimya','Rehberlik','Etüt','Atölye','Atölye','YKS Kamp'] }
+        ],
+        3: [
+          { className: '9-A', lessons: ['Türk Dili','Türk Dili','Matematik','Bilişim Tek.','Bilişim Tek.','Fizik','Din Kültürü','Beden','Atölye','Atölye',''] },
+          { className: '10-B', lessons: ['Matematik','Matematik','Nesne Tab. Prg.','Nesne Tab. Prg.','Coğrafya','Biyoloji','İngilizce','Rehberlik','Atölye','Atölye',''] },
+          { className: '11-Bilişim', lessons: ['Grafik Canl.','Grafik Canl.','Veritabanı','Veritabanı','Türk Dili','Felsefe','İngilizce','Tarih','Atölye','Atölye','Etüt'] },
+          { className: '12-A', lessons: ['PLC Programlama','PLC Programlama','YKS Matematik','YKS Matematik','Türk Dili','İnkılap','Etüt','Etüt','Atölye','Atölye','YKS Kamp'] }
+        ],
+        4: [
+          { className: '9-A', lessons: ['İngilizce','İngilizce','Tarih','Coğrafya','Matematik','Kimya','Biyoloji','Rehberlik','Atölye','Atölye',''] },
+          { className: '10-B', lessons: ['Web Tasarım','Web Tasarım','Türk Dili','Türk Dili','Matematik','Fizik','Tarih','İngilizce','Atölye','Atölye',''] },
+          { className: '11-Bilişim', lessons: ['Mobil Uygulama','Mobil Uygulama','Ağ Sistemleri','Ağ Sistemleri','Matematik','Türk Dili','Din Kültürü','Seçmeli','Atölye','Atölye','Etüt'] },
+          { className: '12-A', lessons: ['YKS Deneme','YKS Deneme','YKS Analiz','Türk Dili','Otomasyon','Otomasyon','İngilizce','Etüt','Atölye','Atölye','YKS Kamp'] }
+        ],
+        5: [
+          { className: '9-A', lessons: ['Matematik','Fizik','Türk Dili','İngilizce','Atölye','Atölye','Atölye','Beden','Proje','Proje',''] },
+          { className: '10-B', lessons: ['Nesne Tab. Prg.','Nesne Tab. Prg.','Matematik','Kimya','Biyoloji','Türk Dili','Din Kültürü','Beden','Atölye','Atölye',''] },
+          { className: '11-Bilişim', lessons: ['Proje Atölyesi','Proje Atölyesi','Web Program.','Web Program.','Türk Dili','İngilizce','Tarih','Rehberlik','Atölye','Atölye','Etüt'] },
+          { className: '12-A', lessons: ['YKS Matematik','YKS Türkçe','Mesleki Gelişim','Mesleki Gelişim','İnkılap','Din Kültürü','Etüt','Etüt','Atölye','Atölye','YKS Kamp'] }
+        ]
+      },
+      weeklyDuty: {
+        1: ['Ayşe Yılmaz - Müdür Yardımcısı', 'Mehmet Kaya - 1. Kat', 'Zeynep Ak - Atölye Blok', 'Ali Demir - Bahçe'],
+        2: ['Hasan Çelik - Müdür Yardımcısı', 'Fatma Şahin - 1. Kat', 'Murat Aydın - 2. Kat', 'Selin Koç - Bahçe'],
+        3: ['Mustafa Öztürk - Müdür Yardımcısı', 'Elif Arslan - 1. Kat', 'Burak Yıldız - Atölye Blok', 'Derya Kurt - Bahçe'],
+        4: ['Ayşe Yılmaz - Müdür Yardımcısı', 'Emre Polat - 1. Kat', 'Gamze Doğan - 2. Kat', 'Okan Kılıç - Bahçe'],
+        5: ['Hasan Çelik - Müdür Yardımcısı', 'Cemre Bulut - 1. Kat', 'Kerem Acar - Atölye Blok', 'Deniz Yavuz - Bahçe']
+      },
+      announcements: [
+        'GOSB - Tadım Jale Yücel MTAL LCD Panosuna hoş geldiniz.',
+        'Atölye derslerinde iş güvenliği ekipmanlarının kullanılması zorunludur.',
+        'YKS 2027 deneme sınavı Cuma günü 09:00’da yapılacaktır.'
+      ],
+      newsSources: [
+        { id: 'trt_gundem', name: 'TRT GÜNDEM', color: '#dc2626', url: 'https://www.trthaber.com/gundem_articles.rss', enabled: true },
+        { id: 'trt_egitim', name: 'TRT EĞİTİM', color: '#0284c7', url: 'https://www.trthaber.com/egitim_articles.rss', enabled: true },
+        { id: 'trt_bilim', name: 'TRT BİLİM', color: '#7c3aed', url: 'https://www.trthaber.com/bilim_teknoloji_articles.rss', enabled: true },
+        { id: 'ntv_gundem', name: 'NTV GÜNDEM', color: '#059669', url: 'https://www.ntv.com.tr/gundem.rss', enabled: false }
+      ],
+      dailyQuotes: [
+        { text: 'Başarı, her gün tekrarlanan küçük çabaların toplamıdır.', author: 'Robert Collier' },
+        { text: 'Gelecek, bugünden ona hazırlananlara aittir.', author: 'Malcolm X' },
+        { text: 'Bilgi güçtür; uygulanan bilgi ise özgürlüktür.', author: 'Francis Bacon' },
+        { text: 'Zorluklar, başarının değerini artıran süslerdir.', author: 'Molière' },
+        { text: 'Bir mum diğer bir mumu tutuşturmakla ışığından bir şey kaybetmez.', author: 'Mevlânâ' },
+        { text: 'Hayal gücü bilgiden daha önemlidir.', author: 'Albert Einstein' },
+        { text: 'Büyük işler, güçle değil azimle başarılır.', author: 'Samuel Johnson' }
+      ]
+    };
+
+    /* -------------------------------------------------------------------
+       6. UYGULAMA DURUM DEĞİŞKENLERİ
+    ------------------------------------------------------------------- */
+    let config = loadConfig();
+    let draftConfig = null;
+    let currentSlideIndex = 0;
+    let slideTimer = null;
+    let activeScheduleDay = 1;
+    let activeDutyDay = 1;
+    let todayMeanings = [];
+    let currentMeaningIdx = 0;
+    let currentAtaturkIdx = 0;
+    let currentDailyQuoteIdx = 0;
+    let liveNewsItems = [];
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_CONFIG);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(DEFAULT_CONFIG), ...parsed };
+      } catch {
+        return structuredClone(DEFAULT_CONFIG);
+      }
+    }
+
+    function persistConfig(newCfg) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(newCfg));
+        return true;
+      } catch {
+        showToast('Ayarlar kaydedilemedi (tarayıcı depolama alanı dolu olabilir).', 'error');
+        return false;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function normalizeTr(str) {
+      return String(str || '')
+        .replace(/İ/g, 'i').replace(/I/g, 'i').replace(/ı/g, 'i')
+        .replace(/Ş/g, 's').replace(/ş/g, 's')
+        .replace(/Ğ/g, 'g').replace(/ğ/g, 'g')
+        .replace(/Ü/g, 'u').replace(/ü/g, 'u')
+        .replace(/Ö/g, 'o').replace(/ö/g, 'o')
+        .replace(/Ç/g, 'c').replace(/ç/g, 'c')
+        .toLowerCase().trim();
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', info: 'bg-sky-600 text-white' };
+      toast.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${type === 'success' ? '✓' : type === 'error' ? '!' : 'ℹ'}</span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    /* -------------------------------------------------------------------
+       7. TEMA, TAM EKRAN, TV ÖLÇEĞİ & SES KONTROLÜ
+    ------------------------------------------------------------------- */
+    function applyTheme(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('theme-label').textContent = isDark ? 'AYDINLIK' : 'KARANLIK';
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+    }
+
+    function toggleTheme() {
+      const next = !document.documentElement.classList.contains('dark');
+      applyTheme(next);
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => showToast('Tam ekran için F11 tuşunu kullanabilirsiniz.', 'info'));
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    function toggleVideoMute() {
+      config.videoMuted = !config.videoMuted;
+      persistConfig(config);
+      updateMuteIcon();
+      const vid = document.querySelector('#slide-content-layer video');
+      if (vid) vid.muted = config.videoMuted;
+      showToast(config.videoMuted ? 'Video sesi kapatıldı.' : 'Video sesi açıldı.', 'info');
+    }
+
+    function updateMuteIcon() {
+      document.getElementById('mute-icon').textContent = config.videoMuted ? '🔇' : '🔊';
+    }
+
+    function applyTvScale(scale) {
+      const root = document.documentElement;
+      if (!scale || scale === 'auto') {
+        root.style.fontSize = '';
+      } else {
+        const pct = Number(scale) || 100;
+        root.style.fontSize = `calc(clamp(16px, 1.08vw, 40px) * ${pct / 100})`;
+      }
+    }
+
+    /* -------------------------------------------------------------------
+       8. CANLI HAVA DURUMU (OPEN-METEO GEOCODING + NOMINATIM YEDEK)
+    ------------------------------------------------------------------- */
+    function weatherCodeToInfo(code, isDay = 1) {
+      if (code === 0) return { icon: isDay ? '☀️' : '🌙', text: 'Açık' };
+      if (code <= 3) return { icon: isDay ? '⛅' : '☁️', text: 'Parçalı Bulutlu' };
+      if (code <= 48) return { icon: '🌫️', text: 'Sisli' };
+      if (code <= 67) return { icon: '🌧️', text: 'Yağmurlu' };
+      if (code <= 77) return { icon: '❄️', text: 'Karlı' };
+      if (code <= 82) return { icon: '🌦️', text: 'Sağanak' };
+      return { icon: '⛈️', text: 'Gök Gürültülü' };
+    }
+
+    async function geocodeTrLocation(province, district) {
+      const normProv = normalizeTr(province);
+      const normDist = normalizeTr(district);
+      const isMerkez = !district || normDist === 'merkez';
+
+      async function queryOpenMeteo(term, requireProvMatch) {
+        try {
+          const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(term)}&count=10&language=tr&format=json&countryCode=TR`;
+          const res = await fetch(url);
+          if (!res.ok) return null;
+          const data = await res.json();
+          if (!data.results || data.results.length === 0) return null;
+
+          const matched = data.results.find(r => {
+            const a1 = normalizeTr(r.admin1 || '');
+            return a1 === normProv || a1.includes(normProv) || normProv.includes(a1);
+          });
+          if (matched) return { lat: matched.latitude, lon: matched.longitude };
+          if (!requireProvMatch) return { lat: data.results[0].latitude, lon: data.results[0].longitude };
+        } catch {}
+        return null;
+      }
+
+      if (isMerkez) {
+        const c = await queryOpenMeteo(province, false);
+        if (c) return c;
+      } else {
+        let c = await queryOpenMeteo(district, true);
+        if (c) return c;
+
+        c = await queryOpenMeteo(`${district} ${province}`, true);
+        if (c) return c;
+
+        try {
+          const nomUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(district + ', ' + province + ', Turkey')}&format=json&limit=1`;
+          const nRes = await fetch(nomUrl, { headers: { 'Accept-Language': 'tr' } });
+          if (nRes.ok) {
+            const nData = await nRes.json();
+            if (Array.isArray(nData) && nData.length > 0) {
+              return { lat: parseFloat(nData[0].lat), lon: parseFloat(nData[0].lon) };
+            }
+          }
+        } catch {}
+
+        c = await queryOpenMeteo(province, false);
+        if (c) return c;
+      }
+      return null;
+    }
+
+    async function fetchWeatherAuto(overrideProvince, overrideDistrict) {
+      const province = (overrideProvince ?? config.weatherProvince ?? 'Kocaeli').trim();
+      const district = (overrideDistrict ?? config.weatherDistrict ?? 'Çayırova').trim();
+      const label = (district && normalizeTr(district) !== 'merkez') ? `${district}, ${province}` : province;
+      document.getElementById('weather-location').textContent = label;
+
+      try {
+        const coords = await geocodeTrLocation(province, district);
+        if (!coords) throw new Error('Konum bulunamadı');
+
+        const fUrl = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day&timezone=Europe%2FIstanbul`;
+        const fRes = await fetch(fUrl);
+        if (!fRes.ok) throw new Error('Forecast hatası');
+        const fData = await fRes.json();
+        const cur = fData.current;
+        const info = weatherCodeToInfo(cur.weather_code, cur.is_day);
+        const nowStr = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+
+        const payload = {
+          temp: Math.round(cur.temperature_2m),
+          humidity: Math.round(cur.relative_humidity_2m),
+          wind: Math.round(cur.wind_speed_10m),
+          icon: info.icon,
+          text: info.text,
+          label,
+          updatedAt: nowStr
+        };
+        localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(payload));
+        renderWeatherUI(payload);
+        return payload;
+      } catch {
+        try {
+          const cached = JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY) || 'null');
+          if (cached && cached.label === label) {
+            renderWeatherUI({ ...cached, text: `${cached.text} (Önbellek)` });
+            return cached;
+          }
+        } catch {}
+        const fallback = { temp: '--', icon: '⛅', text: 'Bağlantı bekleniyor', label, updatedAt: '' };
+        renderWeatherUI(fallback);
+        return fallback;
+      }
+    }
+
+    function renderWeatherUI(w) {
+      document.getElementById('weather-temp').textContent = `${w.temp}°C`;
+      document.getElementById('weather-icon').textContent = w.icon;
+      document.getElementById('weather-desc').textContent = w.text;
+
+      const prevEl = document.getElementById('admin-weather-preview');
+      if (prevEl) {
+        const extra = (w.humidity != null) ? ` • Nem %${w.humidity} • Rüzgar ${w.wind} km/s` : '';
+        prevEl.innerHTML = `
+          <span class="font-bold text-slate-700 dark:text-slate-200">${w.icon} ${escapeHtml(w.label)}: ${w.temp}°C (${escapeHtml(w.text)})${extra}</span>
+          <span class="text-[0.6875rem] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">${w.updatedAt ? `Son: ${w.updatedAt}` : ''}</span>
+        `;
+      }
+    }
+
+    /* -------------------------------------------------------------------
+       9. SLAYT & VİDEO OYNATICI (RENKLİ GRADYAN YOK, TEMA UYUMLU)
+    ------------------------------------------------------------------- */
+    function nextSlide() {
+      const slides = config.slides || [];
+      if (slides.length === 0) return;
+      currentSlideIndex = (currentSlideIndex + 1) % slides.length;
+      playCurrentSlide();
+    }
+
+    function prevSlide() {
+      const slides = config.slides || [];
+      if (slides.length === 0) return;
+      currentSlideIndex = (currentSlideIndex - 1 + slides.length) % slides.length;
+      playCurrentSlide();
+    }
+
+    function goToSlide(idx) {
+      currentSlideIndex = idx;
+      playCurrentSlide();
+    }
+
+    async function playCurrentSlide() {
+      if (slideTimer) { clearTimeout(slideTimer); slideTimer = null; }
+
+      const slides = config.slides || [];
+      const stage = document.getElementById('slideshow-stage');
+      const layer = document.getElementById('slide-content-layer');
+      const overlayBar = document.getElementById('slide-overlay-bar');
+      const titleEl = document.getElementById('slide-overlay-title');
+      const subEl = document.getElementById('slide-overlay-subtitle');
+      const badgeEl = document.getElementById('slide-type-badge');
+      const counterEl = document.getElementById('slide-counter-badge');
+      const dotsEl = document.getElementById('slide-dots');
+      const progBar = document.getElementById('slide-progress-bar');
+
+      if (slides.length === 0) {
+        stage.className = 'relative flex-1 w-full rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 flex items-center justify-center group transition-colors duration-300';
+        layer.innerHTML = `<div class="w-full h-full flex items-center justify-center text-slate-400 text-sm font-semibold">Yönetim panelinden slayt veya video ekleyebilirsiniz.</div>`;
+        overlayBar.className = 'hidden';
+        return;
+      }
+
+      const idx = currentSlideIndex % slides.length;
+      const slide = slides[idx];
+
+      let mediaSrc = '';
+      if (slide.mediaKey) {
+        mediaSrc = await getMediaObjectUrl(slide.mediaKey);
+      } else if (slide.url && slide.url.trim()) {
+        mediaSrc = slide.url.trim();
+      }
+
+      const isVideo = slide.type === 'video' || (mediaSrc && /\.(mp4|webm|ogg)(\?|$)/i.test(mediaSrc));
+      const hasMedia = Boolean(mediaSrc);
+
+      progBar.classList.remove('slide-progress-anim');
+      progBar.style.width = '0%';
+      void progBar.offsetWidth;
+
+      badgeEl.textContent = slide.badge || (isVideo ? 'VİDEO' : hasMedia ? 'GÖRSEL' : 'DUYURU');
+      counterEl.textContent = `${idx + 1} / ${slides.length}`;
+      titleEl.textContent = slide.title || '';
+      subEl.textContent = slide.subtitle || '';
+
+      dotsEl.innerHTML = slides.map((_, i) => `
+        <button onclick="goToSlide(${i})" class="h-1.5 rounded-full transition-all cursor-pointer ${
+          i === idx
+            ? 'w-5 bg-sky-500'
+            : (hasMedia ? 'w-1.5 bg-white/45 hover:bg-white/80' : 'w-1.5 bg-slate-300 dark:bg-slate-600 hover:bg-slate-400')
+        }"></button>
+      `).join('');
+
+      const dur = Math.max(3, Number(slide.duration) || Number(config.slideDuration) || 8);
+
+      if (hasMedia) {
+        stage.className = 'relative flex-1 w-full rounded-xl overflow-hidden bg-[#0b0f17] flex items-center justify-center group';
+        overlayBar.className = 'absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent pt-12 pb-3.5 px-5 flex items-end justify-between gap-4 pointer-events-none z-10';
+        badgeEl.className = 'text-sky-400';
+        counterEl.className = 'text-slate-300';
+        titleEl.className = 'text-base lg:text-xl font-extrabold text-white truncate drop-shadow';
+        subEl.className = 'text-xs lg:text-sm text-slate-200/90 truncate mt-0.5';
+
+        if (isVideo) {
+          layer.innerHTML = `
+            <video id="active-slide-video" src="${escapeHtml(mediaSrc)}" class="w-full h-full object-contain bg-[#0b0f17] fade-in" autoplay playsinline ${config.videoMuted ? 'muted' : ''}></video>
+          `;
+          const vid = document.getElementById('active-slide-video');
+          vid.ontimeupdate = () => {
+            if (vid.duration && isFinite(vid.duration)) {
+              progBar.style.width = `${(vid.currentTime / vid.duration) * 100}%`;
+            }
+          };
+          vid.onended = () => nextSlide();
+          vid.onerror = () => {
+            slideTimer = setTimeout(nextSlide, dur * 1000);
+          };
+          vid.play().catch(() => {
+            vid.muted = true;
+            vid.play().catch(() => {
+              slideTimer = setTimeout(nextSlide, dur * 1000);
+            });
+          });
+        } else {
+          layer.innerHTML = `
+            <img src="${escapeHtml(mediaSrc)}" alt="${escapeHtml(slide.title)}" class="w-full h-full object-contain bg-[#0b0f17] fade-in" />
+          `;
+          progBar.style.setProperty('--slide-duration', `${dur}s`);
+          progBar.classList.add('slide-progress-anim');
+          slideTimer = setTimeout(nextSlide, dur * 1000);
+        }
+      } else {
+        stage.className = 'relative flex-1 w-full rounded-xl overflow-hidden bg-[#f8fafc] dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-800 flex items-center justify-center group transition-colors duration-300';
+        overlayBar.className = 'absolute inset-x-0 bottom-0 border-t border-slate-200/70 dark:border-slate-800/80 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xs py-2.5 px-5 flex items-center justify-between gap-4 pointer-events-none z-10 transition-colors duration-300';
+        badgeEl.className = 'text-sky-600 dark:text-sky-400';
+        counterEl.className = 'text-slate-400 dark:text-slate-500';
+        titleEl.className = 'hidden';
+        subEl.className = 'hidden';
+
+        layer.innerHTML = `
+          <div class="w-full h-full flex flex-col items-center justify-center text-center px-8 pb-10 fade-in">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-[0.18em] bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 mb-4">
+              ${escapeHtml(slide.badge || 'DUYURU')}
+            </span>
+            <h2 class="text-2xl lg:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 leading-tight max-w-2xl">
+              ${escapeHtml(slide.title || config.schoolName)}
+            </h2>
+            ${slide.subtitle ? `<p class="mt-3 text-sm lg:text-lg font-medium text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">${escapeHtml(slide.subtitle)}</p>` : ''}
+          </div>
+        `;
+
+        progBar.style.setProperty('--slide-duration', `${dur}s`);
+        progBar.classList.add('slide-progress-anim');
+        slideTimer = setTimeout(nextSlide, dur * 1000);
+      }
+    }
+
+    /* -------------------------------------------------------------------
+       10. CANLI SAAT, ANLIK DERS DURUMU & GÜNLÜK DERS SAATLERİ (10/11+)
+    ------------------------------------------------------------------- */
+    function getLessonPeriodCount(cfg) {
+      const list = (cfg && Array.isArray(cfg.bellSchedule)) ? cfg.bellSchedule : [];
+      const count = list.filter(b => !b.isBreak && !/ara|teneffüs|öğle/i.test(b.label || '')).length;
+      return Math.max(1, count);
+    }
+
+    function timeToMinutes(hhmm) {
+      const [h, m] = String(hhmm || '00:00').split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    }
+
+    function updateClockAndLiveWidgets() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+
+      document.getElementById('live-clock').textContent = `${hh}:${mm}:${ss}`;
+      document.getElementById('live-date').textContent = `${now.getDate()} ${TR_MONTHS_SHORT[now.getMonth()]} ${now.getFullYear()} • ${TR_DAYS_FULL[now.getDay()]}`;
+
+      updateYksCountdown(now);
+      updateLessonStatusAndSchedule(now);
+    }
+
+    function updateLessonStatusAndSchedule(now) {
+      const day = now.getDay();
+      const isWeekend = (day === 0 || day === 6);
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      const bells = config.bellSchedule || [];
+
+      let activeIdx = -1;
+      let nextIdx = -1;
+      let activeLessonNumber = -1;
+      let isBreakTime = false;
+      let isEnded = false;
+      let isBeforeSchool = false;
+      let remainMin = 0;
+
+      if (!isWeekend && bells.length > 0) {
+        const firstStart = timeToMinutes(bells[0].start);
+        const lastEnd = timeToMinutes(bells[bells.length - 1].end);
+
+        if (nowMin < firstStart) {
+          isBeforeSchool = true;
+          nextIdx = 0;
+          remainMin = firstStart - nowMin;
+        } else if (nowMin >= lastEnd) {
+          isEnded = true;
+        } else {
+          let lessonCounter = 0;
+          for (let i = 0; i < bells.length; i++) {
+            const b = bells[i];
+            const s = timeToMinutes(b.start);
+            const e = timeToMinutes(b.end);
+            const isBrk = b.isBreak || /ara|teneffüs|öğle/i.test(b.label || '');
+
+            if (nowMin >= s && nowMin < e) {
+              activeIdx = i;
+              remainMin = e - nowMin;
+              if (isBrk) {
+                isBreakTime = true;
+                nextIdx = (i + 1 < bells.length) ? i + 1 : -1;
+              } else {
+                activeLessonNumber = lessonCounter;
+              }
+              break;
+            }
+            if (nowMin < s && nextIdx === -1) {
+              isBreakTime = true;
+              nextIdx = i;
+              remainMin = s - nowMin;
+              break;
+            }
+            if (!isBrk) lessonCounter++;
+          }
+        }
+      } else {
+        isEnded = true;
+      }
+
+      const statusEl = document.getElementById('lesson-live-status');
+      const badgeEl = document.getElementById('lesson-period-badge');
+
+      if (isWeekend) {
+        statusEl.textContent = 'Bugün dersler bitti (Hafta Sonu)';
+        badgeEl.textContent = 'TATİL';
+      } else if (isBeforeSchool) {
+        statusEl.textContent = `İlk derse ${remainMin} dk`;
+        badgeEl.textContent = 'HAZIRLIK';
+      } else if (isEnded) {
+        statusEl.textContent = 'Bugün dersler bitti';
+        badgeEl.textContent = 'BİTTİ';
+      } else if (isBreakTime) {
+        const label = (activeIdx !== -1 && bells[activeIdx]) ? bells[activeIdx].label : 'Teneffüs';
+        statusEl.textContent = `${label} (${remainMin} dk kaldı)`;
+        badgeEl.textContent = 'TENEFFÜS';
+      } else if (activeIdx !== -1) {
+        statusEl.textContent = `${bells[activeIdx].label} (${remainMin} dk kaldı)`;
+        badgeEl.textContent = 'DERSTE';
+      }
+
+      const tbody = document.getElementById('class-lessons-tbody');
+      const dayKey = (day >= 1 && day <= 5) ? day : 1;
+      const dayRows = (config.weeklySchedule && config.weeklySchedule[dayKey]) ? config.weeklySchedule[dayKey] : [];
+
+      let nextTbodyHtml = '';
+      if (dayRows.length === 0) {
+        nextTbodyHtml = `<tr><td colspan="2" class="py-4 text-center text-slate-400">Ders programı girilmedi.</td></tr>`;
+      } else {
+        nextTbodyHtml = dayRows.map(r => {
+          const currentLesson = (activeLessonNumber >= 0 && r.lessons && r.lessons[activeLessonNumber])
+            ? r.lessons[activeLessonNumber]
+            : (isBreakTime ? 'Teneffüs' : '—');
+          const highlight = activeLessonNumber >= 0 && currentLesson !== '—';
+          return `
+            <tr class="${highlight ? 'bg-sky-50/70 dark:bg-sky-900/20' : ''}">
+              <td class="py-1.5 px-2.5 font-extrabold text-slate-800 dark:text-slate-100">${escapeHtml(r.className)}</td>
+              <td class="py-1.5 px-2.5 text-right font-semibold ${highlight ? 'text-sky-700 dark:text-sky-300' : 'text-slate-400'}">${escapeHtml(currentLesson)}</td>
+            </tr>`;
+        }).join('');
+      }
+      if (tbody.dataset.lastHtml !== nextTbodyHtml) {
+        tbody.innerHTML = nextTbodyHtml;
+        tbody.dataset.lastHtml = nextTbodyHtml;
+      }
+
+      renderBellSchedule(activeIdx, nextIdx, isBreakTime, isEnded, isWeekend, remainMin);
+    }
+
+    function renderBellSchedule(activeIdx, nextIdx, isBreakTime, isEnded, isWeekend, remainMin) {
+      const wrap = document.getElementById('bell-schedule-list');
+      const subEl = document.getElementById('schedule-subtitle');
+      const schedule = config.bellSchedule || [];
+      const totalLessons = getLessonPeriodCount(config);
+
+      if (isWeekend) {
+        subEl.textContent = `Hafta Sonu (${totalLessons} Ders)`;
+      } else if (isEnded) {
+        subEl.textContent = `Ders günü sona erdi (${totalLessons} Ders)`;
+      } else if (isBreakTime) {
+        subEl.textContent = `Teneffüs • Sonraki derse ${remainMin} dk`;
+      } else if (activeIdx !== -1 && schedule[activeIdx]) {
+        subEl.textContent = `${schedule[activeIdx].label} işleniyor (${remainMin} dk)`;
+      } else {
+        subEl.textContent = `${totalLessons} Ders Çizelgesi`;
+      }
+
+      const nextBellHtml = schedule.map((item, idx) => {
+        const isActive = (idx === activeIdx);
+        const isNext = (!isActive && idx === nextIdx && (isBreakTime || activeIdx === -1));
+
+        let rowClass = 'bg-slate-50/70 dark:bg-slate-800/40 border-transparent text-slate-600 dark:text-slate-300';
+        let badgeHtml = '';
+
+        if (isActive) {
+          rowClass = 'bg-sky-100/90 dark:bg-sky-500/20 border-sky-300 dark:border-sky-400/70 border-l-4 border-l-sky-600 dark:border-l-sky-400 text-sky-950 dark:text-white font-extrabold shadow-xs';
+          badgeHtml = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-sky-600 dark:bg-sky-400 text-white dark:text-slate-950 text-[0.625rem] font-extrabold tracking-wider uppercase shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-white dark:bg-slate-950 animate-pulse"></span>ŞU AN</span>`;
+        } else if (isNext) {
+          rowClass = 'bg-amber-50/90 dark:bg-amber-500/15 border-amber-300/80 dark:border-amber-500/40 border-l-4 border-l-amber-500 text-amber-900 dark:text-amber-200 font-bold';
+          badgeHtml = `<span class="px-1.5 py-0.5 rounded-md bg-amber-500/20 dark:bg-amber-400/25 text-amber-700 dark:text-amber-300 text-[0.625rem] font-extrabold tracking-wider uppercase shrink-0">SIRADAKİ</span>`;
+        }
+
+        return `
+          <div data-bell-idx="${idx}" class="px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 text-xs border transition-all ${rowClass}">
+            <span class="flex items-center gap-1.5 min-w-0 truncate">
+              <span class="truncate">${escapeHtml(item.label)}</span>
+              ${badgeHtml}
+            </span>
+            <span class="tabular-nums font-bold shrink-0 ${isActive ? 'text-sky-800 dark:text-sky-200' : isNext ? 'text-amber-700 dark:text-amber-300' : 'text-slate-400'}">${escapeHtml(item.start)} - ${escapeHtml(item.end)}</span>
+          </div>`;
+      }).join('');
+
+      if (wrap.dataset.lastHtml !== nextBellHtml) {
+        wrap.innerHTML = nextBellHtml;
+        wrap.dataset.lastHtml = nextBellHtml;
+      }
+    }
+
+    let currentCountdownIdx = 0;
+
+    function getRotatingCountdowns(now) {
+      const yksDate = new Date(config.yksTarget || '2027-06-19T10:15');
+      const items = [
+        {
+          badge: 'YKS SAYACI',
+          title: config.yksLabel || 'YKS 2027’ye kalan süre',
+          todayMsg: 'Sınav günü — Başarılar!',
+          target: yksDate,
+          showTime: true,
+          ringClass: 'text-sky-500 dark:text-sky-400',
+          badgeClass: 'text-sky-600 dark:text-sky-400',
+          alwaysKeep: true
+        },
+        {
+          badge: 'SÖMESTR TATİLİ',
+          title: 'Yarıyıl (Sömestr) Tatili',
+          todayMsg: 'İyi tatiller!',
+          dateStr: '2027-01-15T17:00',
+          ringClass: 'text-emerald-500 dark:text-emerald-400',
+          badgeClass: 'text-emerald-600 dark:text-emerald-400'
+        },
+        {
+          badge: 'DİNİ BAYRAM',
+          title: 'Ramazan Bayramı',
+          todayMsg: 'Ramazan Bayramınız Kutlu Olsun!',
+          dateStr: '2027-03-09T00:00',
+          ringClass: 'text-amber-500 dark:text-amber-400',
+          badgeClass: 'text-amber-600 dark:text-amber-400'
+        },
+        {
+          badge: 'ARA TATİL',
+          title: '2. Dönem Ara Tatili',
+          todayMsg: 'İyi tatiller!',
+          dateStr: '2027-03-12T17:00',
+          ringClass: 'text-emerald-500 dark:text-emerald-400',
+          badgeClass: 'text-emerald-600 dark:text-emerald-400'
+        },
+        {
+          badge: 'MİLLİ BAYRAM',
+          title: '23 Nisan Ulusal Egemenlik ve Çocuk Bayramı',
+          todayMsg: '23 Nisan Kutlu Olsun!',
+          annualMonth: 4, annualDay: 23,
+          ringClass: 'text-rose-500 dark:text-rose-400',
+          badgeClass: 'text-rose-600 dark:text-rose-400'
+        },
+        {
+          badge: 'DİNİ BAYRAM',
+          title: 'Kurban Bayramı',
+          todayMsg: 'Kurban Bayramınız Kutlu Olsun!',
+          dateStr: '2027-05-16T00:00',
+          ringClass: 'text-amber-500 dark:text-amber-400',
+          badgeClass: 'text-amber-600 dark:text-amber-400'
+        },
+        {
+          badge: 'MİLLİ BAYRAM',
+          title: '19 Mayıs Atatürk’ü Anma, Gençlik ve Spor Bayramı',
+          todayMsg: '19 Mayıs Kutlu Olsun!',
+          annualMonth: 5, annualDay: 19,
+          ringClass: 'text-rose-500 dark:text-rose-400',
+          badgeClass: 'text-rose-600 dark:text-rose-400'
+        },
+        {
+          badge: 'YAZ TATİLİ',
+          title: 'Yaz Tatili (Karneler)',
+          todayMsg: 'İyi yaz tatilleri!',
+          dateStr: '2027-06-18T12:00',
+          ringClass: 'text-emerald-500 dark:text-emerald-400',
+          badgeClass: 'text-emerald-600 dark:text-emerald-400'
+        },
+        {
+          badge: 'MİLLİ BAYRAM',
+          title: '15 Temmuz Demokrasi ve Millî Birlik Günü',
+          todayMsg: '15 Temmuz Demokrasi ve Millî Birlik Günü',
+          annualMonth: 7, annualDay: 15,
+          ringClass: 'text-rose-500 dark:text-rose-400',
+          badgeClass: 'text-rose-600 dark:text-rose-400'
+        },
+        {
+          badge: 'MİLLİ BAYRAM',
+          title: '30 Ağustos Zafer Bayramı',
+          todayMsg: '30 Ağustos Zafer Bayramı Kutlu Olsun!',
+          annualMonth: 8, annualDay: 30,
+          ringClass: 'text-rose-500 dark:text-rose-400',
+          badgeClass: 'text-rose-600 dark:text-rose-400'
+        },
+        {
+          badge: 'MİLLİ BAYRAM',
+          title: '29 Ekim Cumhuriyet Bayramı',
+          todayMsg: 'Cumhuriyet Bayramımız Kutlu Olsun!',
+          annualMonth: 10, annualDay: 29,
+          ringClass: 'text-rose-500 dark:text-rose-400',
+          badgeClass: 'text-rose-600 dark:text-rose-400'
+        },
+        {
+          badge: 'ARA TATİL',
+          title: '1. Dönem Ara Tatili',
+          todayMsg: 'İyi tatiller!',
+          dateStr: '2027-11-12T17:00',
+          ringClass: 'text-emerald-500 dark:text-emerald-400',
+          badgeClass: 'text-emerald-600 dark:text-emerald-400'
+        }
+      ];
+
+      const resolved = [];
+      for (const it of items) {
+        let targetDate = it.target || null;
+        if (!targetDate && it.annualMonth && it.annualDay) {
+          targetDate = new Date(now.getFullYear(), it.annualMonth - 1, it.annualDay, 9, 0, 0);
+          if (targetDate.getTime() < now.getTime() - 86400000) {
+            targetDate = new Date(now.getFullYear() + 1, it.annualMonth - 1, it.annualDay, 9, 0, 0);
+          }
+        } else if (!targetDate && it.dateStr) {
+          targetDate = new Date(it.dateStr);
+        }
+        if (!targetDate || isNaN(targetDate.getTime())) continue;
+        if (!it.alwaysKeep && targetDate.getTime() < now.getTime() - 86400000) continue;
+        resolved.push({ ...it, target: targetDate });
+      }
+
+      const yksItem = resolved.filter(r => r.alwaysKeep);
+      const others = resolved.filter(r => !r.alwaysKeep).sort((a, b) => a.target - b.target);
+      return [...yksItem, ...others];
+    }
+
+    function nextCountdownItem() {
+      currentCountdownIdx++;
+      updateYksCountdown(new Date(), true);
+    }
+
+    function updateYksCountdown(now, animate = false) {
+      const list = getRotatingCountdowns(now);
+      if (list.length === 0) return;
+
+      const idx = currentCountdownIdx % list.length;
+      const item = list[idx];
+      const target = item.target;
+      const diffMs = target - now;
+      const days = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+
+      document.getElementById('yks-days-num').textContent = days;
+
+      const badgeEl = document.getElementById('countdown-badge-title');
+      if (badgeEl) {
+        badgeEl.textContent = item.badge;
+        badgeEl.className = `text-[0.6875rem] font-extrabold uppercase tracking-[0.14em] truncate ${item.badgeClass}`;
+      }
+      const idxEl = document.getElementById('countdown-index-badge');
+      if (idxEl) idxEl.textContent = `${idx + 1}/${list.length}`;
+
+      const tTime = item.showTime ? ` ${String(target.getHours()).padStart(2, '0')}:${String(target.getMinutes()).padStart(2, '0')}` : '';
+      document.getElementById('yks-target-label').textContent = `Tarih: ${target.getDate()} ${TR_MONTHS_SHORT[target.getMonth()]} ${target.getFullYear()}${tTime}`;
+      document.getElementById('yks-status-text').textContent = diffMs <= 0 ? (item.todayMsg || item.title) : item.title;
+
+      const c = 2 * Math.PI * 33;
+      const ratio = Math.min(1, Math.max(0.05, 1 - days / 365));
+      const ring = document.getElementById('yks-progress-ring');
+      ring.setAttribute('class', `${item.ringClass} transition-all duration-700`);
+      ring.style.strokeDasharray = c;
+      ring.style.strokeDashoffset = c * (1 - ratio);
+
+      if (animate) {
+        const wrap = document.getElementById('countdown-text-wrap');
+        if (wrap) {
+          wrap.classList.remove('fade-in');
+          void wrap.offsetWidth;
+          wrap.classList.add('fade-in');
+        }
+      }
+    }
+
+    /* Otomatik Yukarı-Aşağı Kaydırma (Taşan Listeler İçin) */
+    function initAutoPingPongScroll(elementId, speedPxPerSec = 22, pauseMs = 2500) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      let direction = 1;
+      let pausedUntil = Date.now() + pauseMs;
+      let isHovered = false;
+      let lastTime = performance.now();
+      let virtualTop = 0;
+
+      el.addEventListener('mouseenter', () => { isHovered = true; });
+      el.addEventListener('mouseleave', () => {
+        isHovered = false;
+        virtualTop = el.scrollTop;
+        lastTime = performance.now();
+      });
+
+      function step(now) {
+        const dt = (now - lastTime) / 1000;
+        lastTime = now;
+
+        const maxScroll = el.scrollHeight - el.clientHeight;
+        if (!isHovered && maxScroll > 4) {
+          if (Date.now() >= pausedUntil) {
+            virtualTop += direction * speedPxPerSec * dt;
+            if (virtualTop >= maxScroll) {
+              virtualTop = maxScroll;
+              direction = -1;
+              pausedUntil = Date.now() + pauseMs;
+            } else if (virtualTop <= 0) {
+              virtualTop = 0;
+              direction = 1;
+              pausedUntil = Date.now() + pauseMs;
+            }
+            el.scrollTop = virtualTop;
+          }
+        } else if (maxScroll <= 4) {
+          virtualTop = 0;
+          direction = 1;
+        }
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function renderTodayDuty() {
+      const day = new Date().getDay();
+      const targetDay = (day >= 1 && day <= 5) ? day : 1;
+      const isWeekend = (day === 0 || day === 6);
+      document.getElementById('duty-day-label').textContent = isWeekend
+        ? 'Hafta Sonu (Pazartesi Önizleme)'
+        : `${TR_DAYS_FULL[day]} Nöbetçileri`;
+
+      const rawList = (config.weeklyDuty && config.weeklyDuty[targetDay]) ? config.weeklyDuty[targetDay] : [];
+      const wrap = document.getElementById('duty-list-container');
+      if (rawList.length === 0) {
+        wrap.innerHTML = `<div class="text-xs text-slate-400 text-center py-4">Bugün için nöbetçi girilmedi.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = rawList.map(line => {
+        const str = typeof line === 'string' ? line : `${line.name || ''} - ${line.role || ''}`;
+        const parts = str.split(/\s*[-–;]\s*/);
+        const name = parts[0] || str;
+        const role = parts.slice(1).join(' - ') || 'Nöbetçi';
+        return `
+          <div class="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between gap-2 text-[0.8125rem]">
+            <span class="font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(name)}</span>
+            <span class="text-[0.6875rem] font-semibold text-indigo-600 dark:text-indigo-400 shrink-0">${escapeHtml(role)}</span>
+          </div>`;
+      }).join('');
+    }
+
+    /* -------------------------------------------------------------------
+       11. GÜNÜN ANLAM VE ÖNEMİ (MEB TAKVİMİ + WIKIPEDIA TARİHTE BUGÜN)
+    ------------------------------------------------------------------- */
+    function getActiveOrUpcomingMebEvent(now) {
+      const m = now.getMonth() + 1;
+      const d = now.getDate();
+      const md = m * 100 + d;
+
+      const active = MEB_WEEKS_AND_DAYS.filter(ev => {
+        const start = ev.m1 * 100 + ev.d1;
+        const end = ev.m2 * 100 + ev.d2;
+        return md >= start && md <= end;
+      });
+      if (active.length > 0) {
+        return `📌 ${active[0].title} (${active[0].range})`;
+      }
+
+      const upcoming = MEB_WEEKS_AND_DAYS
+        .map(ev => {
+          const start = ev.m1 * 100 + ev.d1;
+          const diff = start >= md ? (start - md) : (start + 1200 - md);
+          return { ev, diff };
+        })
+        .sort((a, b) => a.diff - b.diff)[0];
+
+      return `📌 Yaklaşan: ${upcoming.ev.title} (${upcoming.ev.range})`;
+    }
+
+    async function loadTodayMeaning() {
+      const now = new Date();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+
+      const bannerEl = document.getElementById('meb-week-banner');
+      bannerEl.innerHTML = `<div class="text-xs font-extrabold text-emerald-800 dark:text-emerald-300 leading-tight line-clamp-2">${escapeHtml(getActiveOrUpcomingMebEvent(now))}</div>`;
+
+      const list = [];
+      try {
+        const res = await fetch(`https://tr.wikipedia.org/api/rest_v1/feed/onthisday/selected/${mm}/${dd}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.selected)) {
+            data.selected.slice(0, 8).forEach(ev => {
+              list.push({ year: ev.year || '', text: ev.text || '' });
+            });
+          }
+        }
+      } catch {}
+
+      if (list.length === 0) {
+        list.push({ year: `${dd}.${mm}`, text: 'Bilim, sanat ve üretimle dolu verimli bir eğitim günü dileriz.' });
+      }
+
+      todayMeanings = list;
+      currentMeaningIdx = 0;
+      renderTodayMeaningSlide();
+    }
+
+    function renderTodayMeaningSlide() {
+      if (todayMeanings.length === 0) return;
+      const item = todayMeanings[currentMeaningIdx % todayMeanings.length];
+      document.getElementById('today-meaning-badge').textContent = 'TARİHTE BUGÜN';
+      document.getElementById('today-meaning-counter').textContent = `${(currentMeaningIdx % todayMeanings.length) + 1}/${todayMeanings.length}`;
+      document.getElementById('today-meaning-body').innerHTML = `
+        <div class="fade-in space-y-1">
+          ${item.year ? `<span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[0.6875rem] font-extrabold">${escapeHtml(item.year)}</span>` : ''}
+          <p class="text-xs font-semibold text-slate-700 dark:text-slate-200 leading-snug line-clamp-3">${escapeHtml(item.text)}</p>
+        </div>
+      `;
+    }
+
+    /* -------------------------------------------------------------------
+       12. HAFTANIN EN TEMİZ SINIFI
+    ------------------------------------------------------------------- */
+    function renderCleanestClass() {
+      const cc = config.cleanestClass || DEFAULT_CONFIG.cleanestClass;
+      document.getElementById('cleanest-class-name').textContent = cc.className || '10-B';
+      document.getElementById('cleanest-class-week').textContent = cc.week || 'Bu Hafta';
+      document.getElementById('cleanest-class-note').textContent = cc.note || 'Temizlik ve düzen konusunda örnek davranışları için tebrik ederiz!';
+    }
+
+    /* -------------------------------------------------------------------
+       13. ATATÜRK KÖŞESİ & GÜNÜN SÖZÜ (45 SN DÖNGÜ)
+    ------------------------------------------------------------------- */
+    async function fetchAtaturkQuotesOnline() {
+      try {
+        const res = await fetch('https://tr.wikiquote.org/w/api.php?action=parse&page=Mustafa_Kemal_Atat%C3%BCrk&prop=text&format=json&origin=*');
+        if (!res.ok) return;
+        const data = await res.json();
+        const html = data?.parse?.text?.['*'];
+        if (!html) return;
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const extra = [];
+        doc.querySelectorAll('li').forEach(li => {
+          const clone = li.cloneNode(true);
+          clone.querySelectorAll('ul, dl, sup').forEach(el => el.remove());
+          const txt = clone.textContent.replace(/\s+/g, ' ').replace(/^["“]|["”]$/g, '').trim();
+          if (txt.length >= 35 && txt.length <= 155 && !txt.includes('http') && !txt.startsWith('(')) {
+            extra.push(txt);
+          }
+        });
+        if (extra.length > 0) {
+          ATATURK_QUOTES = Array.from(new Set([...ATATURK_QUOTES, ...extra.slice(0, 40)]));
+          document.getElementById('ataturk-pool-badge').textContent = `${ATATURK_QUOTES.length} Söz`;
+        }
+      } catch {}
+    }
+
+    function renderAtaturkAndDailyQuote() {
+      document.getElementById('ataturk-quote-text').textContent = `"${ATATURK_QUOTES[currentAtaturkIdx % ATATURK_QUOTES.length]}"`;
+      const quotes = (config.dailyQuotes && config.dailyQuotes.length > 0) ? config.dailyQuotes : DEFAULT_CONFIG.dailyQuotes;
+      const q = quotes[currentDailyQuoteIdx % quotes.length];
+      document.getElementById('daily-quote-text').textContent = `"${q.text}"`;
+      document.getElementById('daily-quote-author').textContent = q.author ? `— ${q.author}` : '';
+    }
+
+    /* -------------------------------------------------------------------
+       14. ÇOKLU RSS HABER KAYNAĞI (MAKS 105 KARAKTER) & ALT AKIŞ
+    ------------------------------------------------------------------- */
+    function cleanHeadline(raw) {
+      const div = document.createElement('div');
+      div.innerHTML = raw || '';
+      const txt = (div.textContent || div.innerText || '').replace(/\s+/g, ' ').trim();
+      return txt.length > 105 ? txt.slice(0, 102) + '…' : txt;
+    }
+
+    async function fetchAllNewsSources() {
+      const activeSources = (config.newsSources || []).filter(s => s.enabled && s.url);
+      if (activeSources.length === 0) {
+        liveNewsItems = [];
+        document.getElementById('news-source-count').textContent = 'Sadece Duyurular';
+        renderMarquee();
+        return;
+      }
+
+      const collected = [];
+      await Promise.all(activeSources.map(async src => {
+        try {
+          const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(src.url)}`);
+          if (!res.ok) throw new Error('rss2json fail');
+          const data = await res.json();
+          if (data.status === 'ok' && Array.isArray(data.items)) {
+            data.items.slice(0, 6).forEach(it => {
+              const title = cleanHeadline(it.title);
+              if (title) {
+                collected.push({ source: src.name, color: src.color || '#0284c7', title });
+              }
+            });
+          }
+        } catch {}
+      }));
+
+      if (collected.length > 0) {
+        liveNewsItems = collected;
+        document.getElementById('news-source-count').textContent = `${activeSources.length} Kaynak Aktif`;
+      } else {
+        liveNewsItems = FALLBACK_NEWS.map(f => ({ source: f.source, color: f.color, title: cleanHeadline(f.title) }));
+        document.getElementById('news-source-count').textContent = 'Özet Akış';
+      }
+      renderMarquee();
+    }
+
+    function renderMarquee() {
+      const track = document.getElementById('marquee-track');
+      const items = [];
+
+      (config.announcements || []).forEach(txt => {
+        if (!String(txt).trim()) return;
+        items.push(`
+          <span class="inline-flex items-center gap-2 mx-5">
+            <span class="px-2 py-0.5 rounded-md bg-amber-500 text-white text-[0.6875rem] font-extrabold uppercase tracking-wider">DUYURU</span>
+            <span class="font-bold text-slate-900 dark:text-white">${escapeHtml(txt)}</span>
+          </span>
+          <span class="text-slate-300 dark:text-slate-700">•</span>
+        `);
+      });
+
+      liveNewsItems.forEach(n => {
+        items.push(`
+          <span class="inline-flex items-center gap-2 mx-5">
+            <span class="px-2 py-0.5 rounded-md text-white text-[0.6875rem] font-extrabold uppercase tracking-wider" style="background-color:${escapeHtml(n.color || '#0284c7')}">${escapeHtml(n.source)}</span>
+            <span class="font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(n.title)}</span>
+          </span>
+          <span class="text-slate-300 dark:text-slate-700">•</span>
+        `);
+      });
+
+      const html = items.length ? items.join('') : `<span class="mx-6 text-slate-400">${escapeHtml(config.schoolName)}</span>`;
+      track.innerHTML = `<div class="flex items-center shrink-0">${html}</div><div class="flex items-center shrink-0">${html}</div>`;
+
+      requestAnimationFrame(() => {
+        const halfWidth = track.scrollWidth / 2;
+        const durationSec = Math.max(25, Math.round(halfWidth / 85));
+        track.style.setProperty('--marquee-duration', `${durationSec}s`);
+      });
+    }
+
+    /* -------------------------------------------------------------------
+       15. GENEL PANO RENDER
+    ------------------------------------------------------------------- */
+    async function renderBoard() {
+      document.getElementById('board-school-name').textContent = config.schoolName;
+      document.title = `${config.schoolName} | LCD Pano`;
+      applyTvScale(config.tvScale || 'auto');
+      updateMuteIcon();
+
+      const logoInner = document.getElementById('header-logo-inner');
+      if (config.logoMediaKey) {
+        const url = await getMediaObjectUrl(config.logoMediaKey);
+        if (url) {
+          logoInner.innerHTML = `<img src="${url}" alt="Logo" class="w-full h-full object-contain" />`;
+        }
+      } else {
+        logoInner.innerHTML = `
+          <svg class="w-7 h-7 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+          </svg>`;
+      }
+
+      renderTodayDuty();
+      renderCleanestClass();
+      renderAtaturkAndDailyQuote();
+      playCurrentSlide();
+      renderMarquee();
+      updateClockAndLiveWidgets();
+    }
+
+    /* -------------------------------------------------------------------
+       16. YÖNETİM PANELİ (6 SEKME)
+    ------------------------------------------------------------------- */
+    function openAdminModal() {
+      draftConfig = structuredClone(config);
+      populateProvinceSelect();
+      populateAdminFields();
+      switchAdminTab('genel');
+
+      const m = document.getElementById('admin-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeAdminModal() {
+      const m = document.getElementById('admin-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function switchAdminTab(tabId) {
+      document.querySelectorAll('.admin-tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = `admin-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 transition cursor-pointer whitespace-nowrap ${
+          active ? 'border-sky-600 text-sky-600 dark:text-sky-400 bg-sky-50/50 dark:bg-sky-900/20' : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
+        }`;
+      });
+    }
+
+    function populateProvinceSelect() {
+      const sel = document.getElementById('inp-weather-province');
+      if (sel.options.length > 0) return;
+      sel.innerHTML = TURKEY_PROVINCES.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+    }
+
+    function populateDistrictSelect(province, selectedDistrict) {
+      const sel = document.getElementById('inp-weather-district');
+      const list = TR_IL_ILCE[province] || ['Merkez'];
+      sel.innerHTML = list.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      sel.value = (selectedDistrict && list.includes(selectedDistrict)) ? selectedDistrict : list[0];
+    }
+
+    function onProvinceChange() {
+      const prov = document.getElementById('inp-weather-province').value;
+      populateDistrictSelect(prov, '');
+      refreshAdminWeatherPreview();
+    }
+
+    async function refreshAdminWeatherPreview() {
+      const prov = document.getElementById('inp-weather-province').value;
+      const dist = document.getElementById('inp-weather-district').value;
+      const prevEl = document.getElementById('admin-weather-preview');
+      if (prevEl) prevEl.innerHTML = `<span class="text-sky-600 font-bold">⏳ ${escapeHtml(dist)}, ${escapeHtml(prov)} hava durumu çekiliyor...</span>`;
+      await fetchWeatherAuto(prov, dist);
+    }
+
+    async function populateAdminFields() {
+      document.getElementById('inp-school-name').value = draftConfig.schoolName || '';
+      document.getElementById('inp-tv-scale').value = draftConfig.tvScale || 'auto';
+      const prov = draftConfig.weatherProvince || 'Kocaeli';
+      const dist = draftConfig.weatherDistrict || 'Çayırova';
+      document.getElementById('inp-weather-province').value = prov;
+      populateDistrictSelect(prov, dist);
+      document.getElementById('inp-yks-datetime').value = draftConfig.yksTarget || '2027-06-19T10:15';
+      document.getElementById('inp-yks-label').value = draftConfig.yksLabel || '';
+      document.getElementById('inp-slide-duration').value = draftConfig.slideDuration || 8;
+      document.getElementById('inp-video-muted').checked = draftConfig.videoMuted !== false;
+
+      const cc = draftConfig.cleanestClass || DEFAULT_CONFIG.cleanestClass;
+      document.getElementById('inp-cleanest-class').value = cc.className || '';
+      document.getElementById('inp-cleanest-week').value = cc.week || '';
+      document.getElementById('inp-cleanest-note').value = cc.note || '';
+
+      const qLines = (draftConfig.dailyQuotes || DEFAULT_CONFIG.dailyQuotes).map(q => `${q.text} | ${q.author || ''}`).join('\n');
+      document.getElementById('inp-daily-quotes-textarea').value = qLines;
+
+      await updateAdminLogoPreview();
+      renderAdminSlides();
+      renderAdminBells();
+      selectScheduleDay(1);
+      selectDutyDay(1);
+      renderAdminNewsSources();
+      renderAdminAnnouncements();
+      refreshAdminWeatherPreview();
+    }
+
+    function resizeImageToBlob(file, maxW, maxH) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            const ratio = Math.min(maxW / w, maxH / h, 1);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            canvas.toBlob(blob => resolve(blob), 'image/png', 0.92);
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /* --- Logo --- */
+    async function updateAdminLogoPreview() {
+      const el = document.getElementById('admin-logo-preview');
+      if (draftConfig.logoMediaKey) {
+        const url = await getMediaObjectUrl(draftConfig.logoMediaKey);
+        el.innerHTML = url ? `<img src="${url}" class="w-full h-full object-contain" />` : '🏫';
+      } else {
+        el.innerHTML = '🏫';
+      }
+    }
+
+    async function handleLogoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const blob = await resizeImageToBlob(file, 400, 400);
+      const key = 'logo_' + Date.now();
+      await dbPutMedia(key, blob);
+      draftConfig.logoMediaKey = key;
+      await updateAdminLogoPreview();
+      showToast('Logo orantılı olarak yüklendi.', 'success');
+    }
+
+    function clearLogo() {
+      draftConfig.logoMediaKey = '';
+      updateAdminLogoPreview();
+    }
+
+    /* --- Slayt & Video --- */
+    function renderAdminSlides() {
+      const wrap = document.getElementById('admin-slides-list');
+      wrap.innerHTML = (draftConfig.slides || []).map((s, idx) => `
+        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+          <div class="md:col-span-3 space-y-1.5">
+            <div class="h-14 rounded-lg bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-200 flex items-center justify-center text-xs font-bold border border-slate-300 dark:border-slate-700">
+              ${s.type === 'video' ? '🎬 Video Slaytı' : (s.mediaKey || s.url) ? '🖼️ Görsel Slaytı' : '📝 Metin Slaytı'}
+            </div>
+            <label class="block text-center py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[0.6875rem] font-bold cursor-pointer">
+              📁 Görsel / Video Seç
+              <input type="file" accept="image/*,video/mp4,video/webm" class="hidden" onchange="uploadSlideMedia(${idx}, event)" />
+            </label>
+          </div>
+          <div class="md:col-span-7 space-y-1.5">
+            <div class="flex gap-2">
+              <input type="text" value="${escapeHtml(s.title)}" oninput="draftConfig.slides[${idx}].title=this.value" placeholder="Başlık" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold" />
+              <input type="number" min="3" max="120" value="${escapeHtml(s.duration || draftConfig.slideDuration || 8)}" oninput="draftConfig.slides[${idx}].duration=Number(this.value)||8" title="Süre (sn)" class="w-16 px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-center" />
+            </div>
+            <input type="text" value="${escapeHtml(s.subtitle)}" oninput="draftConfig.slides[${idx}].subtitle=this.value" placeholder="Alt Açıklama" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+            <input type="text" value="${escapeHtml(s.url || '')}" oninput="draftConfig.slides[${idx}].url=this.value" placeholder="Veya Harici Görsel/Video URL (MP4, JPG, PNG)" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-[0.6875rem]" />
+          </div>
+          <div class="md:col-span-2 flex items-center justify-end gap-1">
+            <button type="button" onclick="moveSlide(${idx}, -1)" class="px-2 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs font-bold cursor-pointer" title="Yukarı">↑</button>
+            <button type="button" onclick="moveSlide(${idx}, 1)" class="px-2 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs font-bold cursor-pointer" title="Aşağı">↓</button>
+            <button type="button" onclick="draftConfig.slides.splice(${idx},1);renderAdminSlides()" class="px-2 py-1.5 rounded-lg bg-rose-100 dark:bg-rose-900/40 text-rose-600 text-xs font-bold cursor-pointer" title="Sil">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addNewSlide() {
+      draftConfig.slides.push({
+        id: 's_' + Date.now(),
+        type: 'text',
+        title: 'Yeni Slayt',
+        subtitle: 'Açıklama...',
+        badge: 'DUYURU',
+        duration: draftConfig.slideDuration || 8,
+        mediaKey: '',
+        url: ''
+      });
+      renderAdminSlides();
+    }
+
+    function moveSlide(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= draftConfig.slides.length) return;
+      const tmp = draftConfig.slides[idx];
+      draftConfig.slides[idx] = draftConfig.slides[target];
+      draftConfig.slides[target] = tmp;
+      renderAdminSlides();
+    }
+
+    async function uploadSlideMedia(idx, e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const isVid = file.type.startsWith('video/');
+      const key = `slide_${Date.now()}_${idx}`;
+      if (isVid) {
+        await dbPutMedia(key, file);
+        draftConfig.slides[idx].type = 'video';
+      } else {
+        const blob = await resizeImageToBlob(file, 1920, 1080);
+        await dbPutMedia(key, blob);
+        draftConfig.slides[idx].type = 'image';
+      }
+      draftConfig.slides[idx].mediaKey = key;
+      draftConfig.slides[idx].url = '';
+      renderAdminSlides();
+      showToast(isVid ? 'Video IndexedDB hafızasına kaydedildi.' : 'Görsel yüklendi.', 'success');
+    }
+
+    /* --- Zil Saatleri & Haftalık Ders Programı (10/11+ Dinamik) --- */
+    function renderAdminBells() {
+      const wrap = document.getElementById('admin-bell-list');
+      wrap.innerHTML = (draftConfig.bellSchedule || []).map((b, idx) => `
+        <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/50 p-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
+          <input type="text" value="${escapeHtml(b.label)}" oninput="draftConfig.bellSchedule[${idx}].label=this.value" class="w-24 px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold" />
+          <input type="time" value="${escapeHtml(b.start)}" oninput="draftConfig.bellSchedule[${idx}].start=this.value" class="px-1.5 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-[0.6875rem]" />
+          <input type="time" value="${escapeHtml(b.end)}" oninput="draftConfig.bellSchedule[${idx}].end=this.value" class="px-1.5 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-[0.6875rem]" />
+          <button type="button" onclick="removeBellRow(${idx})" class="px-1.5 py-1 rounded bg-rose-100 text-rose-600 text-xs cursor-pointer" title="Sil">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function ensureBellPeriodCount(targetCount) {
+      if (!draftConfig.bellSchedule) draftConfig.bellSchedule = [];
+      let currentLessons = getLessonPeriodCount(draftConfig);
+      while (currentLessons < targetCount) {
+        currentLessons++;
+        const last = draftConfig.bellSchedule[draftConfig.bellSchedule.length - 1];
+        const [lh, lm] = (last?.end || '15:35').split(':').map(Number);
+        const startTotal = (lh * 60 + lm) + 10;
+        const endTotal = startTotal + 40;
+        const fmt = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+        draftConfig.bellSchedule.push({ label: `${currentLessons}. Ders`, start: fmt(startTotal), end: fmt(endTotal) });
+      }
+    }
+
+    function addBellRow() {
+      const nextNum = getLessonPeriodCount(draftConfig) + 1;
+      ensureBellPeriodCount(nextNum);
+      renderAdminBells();
+      renderAdminScheduleTable();
+      showToast(`${nextNum}. Ders eklendi.`, 'info');
+    }
+
+    function removeBellRow(idx) {
+      draftConfig.bellSchedule.splice(idx, 1);
+      renderAdminBells();
+      renderAdminScheduleTable();
+    }
+
+    function completeTo11Periods() {
+      const current = getLessonPeriodCount(draftConfig);
+      if (current >= 11) {
+        showToast(`Zaten ${current} ders saati tanımlı.`, 'info');
+        return;
+      }
+      ensureBellPeriodCount(11);
+      renderAdminBells();
+      renderAdminScheduleTable();
+      showToast('Zil saatleri ve ders tablosu 11 derse tamamlandı!', 'success');
+    }
+
+    function selectScheduleDay(dayNum) {
+      activeScheduleDay = dayNum;
+      document.querySelectorAll('.sday-btn').forEach(btn => {
+        const active = Number(btn.dataset.sday) === dayNum;
+        btn.className = `sday-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${
+          active ? 'bg-sky-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+        }`;
+      });
+      renderAdminScheduleTable();
+    }
+
+    function renderAdminScheduleTable() {
+      if (!draftConfig.weeklySchedule) draftConfig.weeklySchedule = { 1:[], 2:[], 3:[], 4:[], 5:[] };
+      const periodCount = getLessonPeriodCount(draftConfig);
+
+      const thead = document.getElementById('admin-schedule-thead');
+      thead.innerHTML = `
+        <tr class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+          <th class="p-2 text-left w-28 sticky left-0 bg-slate-100 dark:bg-slate-800 z-10">Sınıf</th>
+          ${Array.from({ length: periodCount }, (_, i) => `<th class="p-2 min-w-[96px]">${i + 1}. Ders</th>`).join('')}
+          <th class="p-2 w-10"></th>
+        </tr>
+      `;
+
+      const rows = draftConfig.weeklySchedule[activeScheduleDay] || [];
+      const tbody = document.getElementById('admin-schedule-tbody');
+      tbody.innerHTML = rows.map((row, rIdx) => {
+        const cells = Array.from({ length: periodCount }, (_, cIdx) => `
+          <td class="p-1">
+            <input type="text" value="${escapeHtml((row.lessons && row.lessons[cIdx]) || '')}"
+              placeholder="${cIdx >= 10 ? 'Boş / Yok' : ''}"
+              oninput="if(!draftConfig.weeklySchedule[${activeScheduleDay}][${rIdx}].lessons)draftConfig.weeklySchedule[${activeScheduleDay}][${rIdx}].lessons=[];draftConfig.weeklySchedule[${activeScheduleDay}][${rIdx}].lessons[${cIdx}]=this.value"
+              class="w-full px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[0.6875rem]" />
+          </td>`).join('');
+        return `
+          <tr>
+            <td class="p-1 sticky left-0 bg-white dark:bg-[#111827] z-10"><input type="text" value="${escapeHtml(row.className)}" oninput="draftConfig.weeklySchedule[${activeScheduleDay}][${rIdx}].className=this.value" class="w-full px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs font-bold" /></td>
+            ${cells}
+            <td class="p-1 text-center"><button type="button" onclick="draftConfig.weeklySchedule[${activeScheduleDay}].splice(${rIdx},1);renderAdminScheduleTable()" class="text-rose-500 font-bold cursor-pointer">✕</button></td>
+          </tr>`;
+      }).join('');
+    }
+
+    function addScheduleClassRow() {
+      if (!draftConfig.weeklySchedule[activeScheduleDay]) draftConfig.weeklySchedule[activeScheduleDay] = [];
+      const periodCount = getLessonPeriodCount(draftConfig);
+      draftConfig.weeklySchedule[activeScheduleDay].push({ className: '9-B', lessons: Array(periodCount).fill('') });
+      renderAdminScheduleTable();
+    }
+
+    function downloadScheduleExcelTemplate() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel kütüphanesi yüklenemedi, internet bağlantınızı kontrol edin.', 'error');
+        return;
+      }
+      const periodCount = getLessonPeriodCount(draftConfig || config);
+      const headers = ['Sınıf', 'Gün', ...Array.from({ length: periodCount }, (_, i) => `${i + 1}. Ders`)];
+      const padRow = (cls, day, arr) => [cls, day, ...Array.from({ length: periodCount }, (_, i) => arr[i] || '')];
+      const rows = [
+        headers,
+        padRow('9-A', 'Pazartesi', ['Matematik','Matematik','Fizik','Fizik','Türk Dili','İngilizce','Tarih','Beden','Atölye','Atölye']),
+        padRow('10-B', 'Pazartesi', ['Nesne Tab. Prg.','Nesne Tab. Prg.','Matematik','Matematik','Web Tasarım','Web Tasarım','İngilizce','Beden','Atölye','Atölye','Etüt'])
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Ders Programı');
+      XLSX.writeFile(wb, `haftalik-ders-programi-${periodCount}-ders-sablon.xlsx`);
+      showToast(`${periodCount} derslik Excel (.xlsx) şablonu indirildi.`, 'success');
+    }
+
+    function downloadScheduleCsvTemplate() {
+      const periodCount = getLessonPeriodCount(draftConfig || config);
+      const headers = ['Sınıf', 'Gün', ...Array.from({ length: periodCount }, (_, i) => `${i + 1}. Ders`)].join(';');
+      const r1 = ['9-A', 'Pazartesi', ...Array.from({ length: periodCount }, (_, i) => ['Matematik','Matematik','Fizik','Fizik','Türk Dili','İngilizce','Tarih','Beden','Atölye','Atölye',''][i] || '')].join(';');
+      const csv = `${headers}\n${r1}`;
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `haftalik-ders-programi-${periodCount}-ders-sablon.csv`;
+      a.click();
+      showToast(`${periodCount} derslik CSV şablonu indirildi.`, 'success');
+    }
+
+    function handleScheduleFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const dayMap = { pazartesi: 1, salı: 2, sali: 2, çarşamba: 3, carsamba: 3, perşembe: 4, persembe: 4, cuma: 5 };
+      const isCsv = file.name.toLowerCase().endsWith('.csv');
+
+      const processRows = (aoa) => {
+        const classSet = new Set();
+        let importedRows = 0;
+        let maxImportedPeriods = getLessonPeriodCount(draftConfig);
+        if (!draftConfig.weeklySchedule) draftConfig.weeklySchedule = { 1:[], 2:[], 3:[], 4:[], 5:[] };
+
+        aoa.forEach(cols => {
+          if (!Array.isArray(cols) || cols.length < 3) return;
+          const c0 = String(cols[0] ?? '').trim();
+          const c1 = String(cols[1] ?? '').trim();
+          let dNum = dayMap[c1.toLowerCase()];
+          let className = c0;
+          if (!dNum && dayMap[c0.toLowerCase()]) {
+            dNum = dayMap[c0.toLowerCase()];
+            className = c1;
+          }
+          if (!dNum || !className || className.toLowerCase() === 'sınıf') return;
+
+          const lessons = cols.slice(2).map(v => String(v ?? '').trim());
+          while (lessons.length > maxImportedPeriods && lessons[lessons.length - 1] === '') {
+            lessons.pop();
+          }
+          if (lessons.length > maxImportedPeriods) maxImportedPeriods = lessons.length;
+
+          if (!draftConfig.weeklySchedule[dNum]) draftConfig.weeklySchedule[dNum] = [];
+          const existing = draftConfig.weeklySchedule[dNum].find(r => r.className === className);
+          if (existing) existing.lessons = lessons;
+          else draftConfig.weeklySchedule[dNum].push({ className, lessons });
+          classSet.add(className);
+          importedRows++;
+        });
+
+        if (maxImportedPeriods > getLessonPeriodCount(draftConfig)) {
+          ensureBellPeriodCount(maxImportedPeriods);
+          renderAdminBells();
+        }
+
+        renderAdminScheduleTable();
+        const banner = document.getElementById('schedule-upload-banner');
+        banner.textContent = `✅ ${classSet.size} sınıfın haftalık programı (${importedRows} satır, ${maxImportedPeriods} ders) başarıyla yüklendi! Yayınlamak için Kaydet'e basın.`;
+        banner.classList.remove('hidden');
+        showToast(`${classSet.size} sınıfın programı yüklendi.`, 'success');
+      };
+
+      const reader = new FileReader();
+      if (isCsv) {
+        reader.onload = ev => {
+          const lines = ev.target.result.split(/\r?\n/).filter(l => l.trim());
+          const delim = (lines[0] && lines[0].includes(';')) ? ';' : ',';
+          const aoa = lines.map(l => l.split(delim).map(c => c.replace(/^"|"$/g, '').trim()));
+          processRows(aoa);
+        };
+        reader.readAsText(file, 'UTF-8');
+      } else {
+        reader.onload = ev => {
+          if (typeof XLSX === 'undefined') {
+            showToast('Excel kütüphanesi yüklenemedi.', 'error');
+            return;
+          }
+          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false });
+          processRows(aoa);
+        };
+        reader.readAsArrayBuffer(file);
+      }
+      e.target.value = '';
+    }
+
+    /* --- Haftalık Nöbet --- */
+    function selectDutyDay(dayNum) {
+      activeDutyDay = dayNum;
+      document.querySelectorAll('.dday-btn').forEach(btn => {
+        const active = Number(btn.dataset.dday) === dayNum;
+        btn.className = `dday-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${
+          active ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+        }`;
+      });
+      if (!draftConfig.weeklyDuty) draftConfig.weeklyDuty = { 1:[], 2:[], 3:[], 4:[], 5:[] };
+      const list = draftConfig.weeklyDuty[dayNum] || [];
+      document.getElementById('inp-duty-textarea').value = list.join('\n');
+    }
+
+    function onDutyTextareaInput(val) {
+      if (!draftConfig.weeklyDuty) draftConfig.weeklyDuty = { 1:[], 2:[], 3:[], 4:[], 5:[] };
+      draftConfig.weeklyDuty[activeDutyDay] = val.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    }
+
+    /* --- Duyurular & Çoklu Haber Kaynakları --- */
+    function renderAdminNewsSources() {
+      const wrap = document.getElementById('admin-news-sources-list');
+      wrap.innerHTML = (draftConfig.newsSources || []).map((s, idx) => `
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="checkbox" ${s.enabled ? 'checked' : ''} onchange="draftConfig.newsSources[${idx}].enabled=this.checked" class="w-4 h-4 accent-sky-600" />
+          <input type="color" value="${escapeHtml(s.color || '#0284c7')}" oninput="draftConfig.newsSources[${idx}].color=this.value" class="w-8 h-8 rounded cursor-pointer border-0" title="Etiket Rengi" />
+          <input type="text" value="${escapeHtml(s.name)}" oninput="draftConfig.newsSources[${idx}].name=this.value" placeholder="Kaynak Adı" class="w-32 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold" />
+          <input type="url" value="${escapeHtml(s.url)}" oninput="draftConfig.newsSources[${idx}].url=this.value" placeholder="RSS URL" class="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+          <button type="button" onclick="draftConfig.newsSources.splice(${idx},1);renderAdminNewsSources()" class="px-2 py-1.5 rounded-lg bg-rose-100 text-rose-600 text-xs cursor-pointer">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function addNewsSourceRow() {
+      draftConfig.newsSources.push({ id: 'src_' + Date.now(), name: 'Yeni Kaynak', color: '#0d9488', url: 'https://', enabled: true });
+      renderAdminNewsSources();
+    }
+
+    function renderAdminAnnouncements() {
+      const wrap = document.getElementById('admin-announcements-list');
+      wrap.innerHTML = (draftConfig.announcements || []).map((t, idx) => `
+        <div class="flex items-center gap-2">
+          <input type="text" value="${escapeHtml(t)}" oninput="draftConfig.announcements[${idx}]=this.value" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+          <button type="button" onclick="draftConfig.announcements.splice(${idx},1);renderAdminAnnouncements()" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-600 text-xs cursor-pointer">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function addAnnouncementRow() {
+      draftConfig.announcements.push('Yeni okul duyurusu...');
+      renderAdminAnnouncements();
+    }
+
+    /* --- Kaydet & Yayınla --- */
+    function saveAdminChanges(goFullscreen) {
+      draftConfig.schoolName = document.getElementById('inp-school-name').value.trim() || DEFAULT_CONFIG.schoolName;
+      draftConfig.tvScale = document.getElementById('inp-tv-scale').value || 'auto';
+      draftConfig.weatherProvince = document.getElementById('inp-weather-province').value || 'Kocaeli';
+      draftConfig.weatherDistrict = document.getElementById('inp-weather-district').value || 'Çayırova';
+      draftConfig.yksTarget = document.getElementById('inp-yks-datetime').value || DEFAULT_CONFIG.yksTarget;
+      draftConfig.yksLabel = document.getElementById('inp-yks-label').value.trim() || 'YKS 2027’ye kalan süre';
+      draftConfig.slideDuration = Math.max(3, parseInt(document.getElementById('inp-slide-duration').value, 10) || 8);
+      draftConfig.videoMuted = document.getElementById('inp-video-muted').checked;
+
+      draftConfig.cleanestClass = {
+        className: document.getElementById('inp-cleanest-class').value.trim() || '10-B',
+        week: document.getElementById('inp-cleanest-week').value.trim() || 'Bu Hafta',
+        note: document.getElementById('inp-cleanest-note').value.trim() || 'Temizlik ve düzen konusunda örnek davranışları için tebrik ederiz!'
+      };
+
+      const rawQuotes = document.getElementById('inp-daily-quotes-textarea').value.trim();
+      if (rawQuotes) {
+        draftConfig.dailyQuotes = rawQuotes.split(/\r?\n/).map(line => {
+          const [text, author] = line.split('|').map(s => s.trim());
+          return text ? { text, author: author || '' } : null;
+        }).filter(Boolean);
+      }
+
+      if (!persistConfig(draftConfig)) return;
+
+      config = structuredClone(draftConfig);
+      renderBoard();
+      fetchWeatherAuto();
+      loadTodayMeaning();
+      fetchAllNewsSources();
+
+      closeAdminModal();
+      showToast('Tüm değişiklikler kaydedildi ve yayınlandı.', 'success');
+
+      if (goFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      }
+    }
+
+    /* --- JSON Yedekleme --- */
+    function exportConfig() {
+      const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `gosb-mtal-pano-yedek-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showToast('JSON yedek dosyası indirildi.', 'success');
+    }
+
+    function importConfig(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          draftConfig = { ...structuredClone(DEFAULT_CONFIG), ...JSON.parse(ev.target.result) };
+          populateAdminFields();
+          showToast('Yedek yüklendi! Yayınlamak için Kaydet butonuna basın.', 'success');
+        } catch {
+          showToast('Geçersiz JSON dosyası.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* -------------------------------------------------------------------
+       17. ÇİFT EKRAN SENKRONİZASYONU & BAŞLATMA
+    ------------------------------------------------------------------- */
+    window.addEventListener('storage', e => {
+      if (e.key === STORAGE_KEY) {
+        config = loadConfig();
+        renderBoard();
+        fetchWeatherAuto();
+        loadTodayMeaning();
+        fetchAllNewsSources();
+        showToast('Pano diğer sekmeden anlık güncellendi.', 'info');
+      }
+      if (e.key === THEME_KEY) {
+        applyTheme(e.newValue === 'dark');
+      }
+    });
+
+    window.addEventListener('keydown', e => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        openAdminModal();
+      } else if (e.key === 'Escape') {
+        closeAdminModal();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme(localStorage.getItem(THEME_KEY) === 'dark');
+      currentAtaturkIdx = new Date().getDate() % ATATURK_QUOTES.length;
+      currentDailyQuoteIdx = new Date().getDate() % (config.dailyQuotes?.length || 1);
+
+      fetchAtaturkQuotesOnline();
+      renderBoard();
+      fetchWeatherAuto();
+      loadTodayMeaning();
+      fetchAllNewsSources();
+
+      // Taşan sol ve sağ listeler için otomatik aşağı-yukarı kaydırma
+      initAutoPingPongScroll('class-lessons-scroll', 22, 2500);
+      initAutoPingPongScroll('duty-list-container', 20, 2500);
+      initAutoPingPongScroll('bell-schedule-list', 20, 2500);
+
+      // Periyodik döngüler
+      setInterval(updateClockAndLiveWidgets, 1000);
+      setInterval(nextCountdownItem, 6000);
+      setInterval(() => {
+        if (todayMeanings.length > 1) {
+          currentMeaningIdx++;
+          renderTodayMeaningSlide();
+        }
+      }, 12000);
+      setInterval(() => {
+        currentAtaturkIdx++;
+        currentDailyQuoteIdx++;
+        renderAtaturkAndDailyQuote();
+      }, 45000);
+
+      // 15 dakikada bir arka planda hava durumu ve haberler güncellenir
+      setInterval(() => fetchWeatherAuto(), 15 * 60 * 1000);
+      setInterval(fetchAllNewsSources, 15 * 60 * 1000);
+    });
+  </script>
+</body>
+</html>
